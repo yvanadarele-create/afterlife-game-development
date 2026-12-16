@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "stages": [
+    {"id": "beginning", "name": "The Beginning", "status": "playable"},
+    {"id": "struggle", "name": "The Struggle", "status": "playable"},
+    {"id": "awakening", "name": "The Awakening", "status": "playable-entry"},
+    {"id": "rise", "name": "The Rise", "status": "planned"},
+    {"id": "conflict", "name": "The Conflict", "status": "planned"},
+    {"id": "freedom", "name": "The Freedom", "status": "planned"},
+    {"id": "beyond", "name": "Beyond", "status": "planned"}
+  ]
+}

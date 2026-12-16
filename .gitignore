@@ -1,0 +1,11 @@
+node_modules/
+.DS_Store
+*.log
+.env
+.env.*
+!.env.example
+# Unreal (when the engine project is added)
+engine/unreal/**/Binaries/
+engine/unreal/**/Intermediate/
+engine/unreal/**/Saved/
+engine/unreal/**/DerivedDataCache/

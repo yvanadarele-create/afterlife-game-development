@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "currency": {"id": "aur", "name": "Aur", "note": "Soft currency, earned in play only. Never sold for real money."},
+  "startingMoney": 40,
+  "rentPerNight": 20,
+  "evictionDebt": 60,
+  "collapseFee": 15,
+  "foodPrice": {"default": 9, "byOutcome": {"exploit": 14, "fair": 6, "expose": 7, "cooperate": 8, "walked": 10}},
+  "cafe": {"basePay": 26, "payPerRank": 14, "tipPerCorrectOrder": 4, "ordersPerShift": 6, "ranks": ["Trainee", "Barista", "Shift lead"]},
+  "academy": {"enrollFee": 60, "openHours": [8, 18], "examPassMark": 2},
+  "needs": {"hungerPerGameMinute": 0.045, "energyPerGameMinute": 0.012, "starvingEnergyPerGameMinute": 0.06, "gameMinutesPerRealSecond": 2}
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "status": "DESIGN ONLY. No product here can be bought yet. Prices are deliberately null until a store is connected and pricing is approved.",
+  "rules": [
+    "Real-money items are cosmetic, expansion content, or convenience-free subscriptions. Never stats, skills, story progress or the Aur currency.",
+    "No randomized paid rewards (no loot boxes).",
+    "Every entitlement is granted by a verified store receipt on a server, never by the client."
+  ],
+  "products": [
+    {"sku": "afterlife.base", "type": "base_game", "grants": ["game.base"], "price": null},
+    {"sku": "afterlife.fashion.celestial_atelier", "type": "cosmetic_pack", "grants": ["outfit.celestial_atelier.*"], "price": null},
+    {"sku": "afterlife.dlc.azure_coast", "type": "expansion", "grants": ["region.azure"], "price": null},
+    {"sku": "afterlife.plus.monthly", "type": "subscription", "grants": ["plus.cloud_saves_extra", "plus.monthly_style_drop"], "price": null}
+  ]
+}

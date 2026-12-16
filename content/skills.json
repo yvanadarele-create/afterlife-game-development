@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "levelFormula": "level = floor(sqrt(xp / 12))",
+  "skills": [
+    {"id": "intelligence", "name": "Intelligence", "grownBy": ["lessons", "library study", "reading ledgers"]},
+    {"id": "creativity", "name": "Creativity", "grownBy": ["sketching", "buying and styling fashion", "design commissions"]},
+    {"id": "physical", "name": "Physical", "grownBy": ["running"]},
+    {"id": "social", "name": "Social", "grownBy": ["conversations", "café shifts"]},
+    {"id": "business", "name": "Business", "grownBy": ["café shifts", "negotiation", "deals"]},
+    {"id": "survival", "name": "Survival", "grownBy": ["sleeping rough", "recovering from setbacks"]},
+    {"id": "magic", "name": "Magic", "grownBy": ["Weave meditation", "Weave lessons"]}
+  ],
+  "paths": [
+    {"id": "designer", "name": "Designer", "requires": {"creativity": 3, "business": 2}, "status": "playable", "unlocks": "Paid design commissions at Atelier Vesper"},
+    {"id": "inventor", "name": "Inventor", "requires": {"intelligence": 3, "creativity": 2}, "status": "planned"},
+    {"id": "community_leader", "name": "Community leader", "requires": {"social": 3, "business": 1}, "status": "planned"},
+    {"id": "explorer", "name": "Explorer", "requires": {"physical": 3, "survival": 2}, "status": "planned"},
+    {"id": "weaver", "name": "Weaver", "requires": {"magic": 2, "intelligence": 2}, "status": "planned"}
+  ]
+}

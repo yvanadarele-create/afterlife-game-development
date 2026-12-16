@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "rule": "Cosmetics never change stats, skills or prices.",
+  "items": [
+    {"id": "street", "name": "Neon Streetwear", "category": "futuristic_streetwear", "aurPrice": 0, "starter": true, "acquisition": ["earned"]},
+    {"id": "casual", "name": "Sunday Casual", "category": "casual", "aurPrice": 0, "starter": true, "acquisition": ["earned"]},
+    {"id": "sport", "name": "Skyrunner Sport", "category": "sportswear", "aurPrice": 55, "acquisition": ["earned"]},
+    {"id": "beach", "name": "Azure Resort", "category": "beachwear", "aurPrice": 80, "acquisition": ["earned"]},
+    {"id": "formal", "name": "Assembly Formal", "category": "formal", "aurPrice": 140, "acquisition": ["earned"]},
+    {"id": "ranger", "name": "Frontier Ranger", "category": "fantasy_adventure", "aurPrice": 170, "acquisition": ["earned"]},
+    {"id": "luxe", "name": "Gilded Luxe", "category": "luxury", "aurPrice": 260, "acquisition": ["earned"]},
+    {"id": "royal", "name": "Sapphire Court", "category": "royal", "aurPrice": 300, "acquisition": ["earned"]},
+    {"id": "celest", "name": "Celestial Veil", "category": "celestial", "aurPrice": 340, "acquisition": ["earned"]},
+    {"id": "winter", "name": "First Frost", "category": "seasonal", "aurPrice": 120, "acquisition": ["earned"]}
+  ],
+  "categories": ["futuristic_streetwear", "luxury", "casual", "formal", "fantasy_adventure", "celestial", "royal", "sportswear", "beachwear", "seasonal"]
+}

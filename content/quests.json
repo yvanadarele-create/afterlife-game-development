@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "mainPath": {
+    "id": "the_unwritten",
+    "steps": [
+      {"id": "meet_seren", "text": "Meet the stranger by the Crystal Fountain", "doneWhen": {"met": "seren"}},
+      {"id": "find_home", "text": "Find a place to sleep at Halcyon Residences", "doneWhen": {"flag": "rented"}},
+      {"id": "first_shift", "text": "Ask Kai for work at Café Aurora, then finish a shift", "doneWhen": {"shiftsAtLeast": 1}, "advancesStageTo": "struggle"},
+      {"id": "save_money", "text": "Save up 120 Aur", "doneWhen": {"moneyAtLeast": 120}},
+      {"id": "enroll", "text": "Enroll at Lumen Academy", "doneWhen": {"enrolled": true}},
+      {"id": "bread_and_prices", "text": "Resolve the Lower Wards food shortage", "doneWhen": {"foodResolved": true}},
+      {"id": "exam", "text": "Attend three lessons and pass the Foundations exam", "doneWhen": {"examPassed": true}},
+      {"id": "weave", "text": "Grow close to Seren and learn to sense the Weave", "doneWhen": {"flag": "weave"}, "advancesStageTo": "awakening"}
+    ]
+  },
+  "sideStories": [
+    {"id": "bread_and_prices", "giver": "mira", "outcomes": {
+      "cooperate": {"cost": 50, "reputation": 12, "relationships": {"mira": 20, "seren": 6}},
+      "expose": {"requires": {"flag": "ledger"}, "reputation": 18, "relationships": {"mira": 16, "vasko": 4, "seren": 8}, "sets": ["assemblyWatching"]},
+      "fair": {"requiresAny": [{"skill": "social", "level": 2}, {"skill": "business", "level": 2}, {"flag": "ledger"}], "reputation": 10, "relationships": {"mira": 12, "vasko": 2, "seren": 5}},
+      "exploit": {"money": 110, "reputation": -15, "relationships": {"mira": -25, "vasko": 12, "seren": -10}},
+      "walked": {"relationships": {"mira": -6}}
+    }}
+  ],
+  "lessons": [
+    {"id": "weave", "title": "The Weave", "text": "Long ago every choice, bond and possible future in Aurelia was threaded through a living force called the Weave. When it fractured, futures began to slip loose."},
+    {"id": "factions", "title": "The Five Factions", "text": "The Crown Assembly governs The Crown. The Meridian Guild controls most trade routes. The Astral Academy studies the Celestial Reach. The Freebound reject fixed destinies. The Veiled work in secret."},
+    {"id": "unwritten", "title": "The Unwritten", "text": "People who arrived after the fracture have no thread in the old ledgers. The Assembly calls them unpredictable. Some call them the only people still able to change what comes next."},
+    {"id": "regions", "title": "The Five Regions", "text": "The Crown, the Verdant Lands, the Azure Coast, the Ashen Frontier and the Celestial Reach."}
+  ],
+  "exam": [
+    {"q": "Which faction controls most trade routes between regions?", "answers": ["The Crown Assembly", "The Meridian Guild", "The Freebound"], "correct": 1},
+    {"q": "What did the Weave connect?", "answers": ["Choices, bonds and possible futures", "Rivers and roads", "The five royal bloodlines"], "correct": 0},
+    {"q": "What are people with no thread in the old ledgers called?", "answers": ["The Veiled", "The Unwritten", "The Freebound"], "correct": 1}
+  ]
+}

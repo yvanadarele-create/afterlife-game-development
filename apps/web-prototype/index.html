@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AFTERLIFE — The World Is Yours</title>
+<meta name="claude:search" content="AFTERLIFE is a playable third-person fantasy life-simulation RPG set in The Crown, a luminous floating city of gold, violet and sapphire glass. You create a character, then explore in 3D, meet NPCs who remember you, work café shifts, study at an academy, buy fashion, rent a room and make choices in a food-shortage quest. It plays like a stylized open-world life sim with a day and night cycle, skills, money, relationships and a saved game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800&family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--gold:#e8c46a;--vio:#8b6cff;--sap:#3d6fe0;--ink:#f4f1ff;--glass:rgba(22,16,52,.72);--line:rgba(232,196,106,.35)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0820;color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+h1,h2,h3{font-family:Unbounded,Outfit,sans-serif;margin:0;line-height:1.05}
+button{font:inherit;color:inherit;cursor:pointer}
+.btn{min-height:44px;padding:10px 18px;border-radius:12px;border:1px solid var(--line);background:rgba(139,108,255,.18);color:var(--ink);transition:background .15s}
+.btn:hover:not(:disabled){background:rgba(139,108,255,.38)}
+.btn:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.btn.gold{background:linear-gradient(180deg,#f3d78a,#c99a3a);color:#1d1233;border:0;font-weight:600}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.hide{display:none!important}
+.screen{position:fixed;inset:0;display:flex;z-index:20}
+/* title */
+#title{align-items:center;justify-content:center;flex-direction:column;text-align:center;background:radial-gradient(ellipse at 50% 120%,rgba(232,196,106,.25),transparent 60%),linear-gradient(180deg,rgba(11,8,32,.15),rgba(11,8,32,.55));padding:24px}
+#title h1{font-size:clamp(44px,10vw,104px);font-weight:800;letter-spacing:.02em;background:linear-gradient(180deg,#fff,#f3d78a 55%,#b48cff);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 30px rgba(139,108,255,.6))}
+#title .tag{font-size:clamp(17px,2.4vw,22px);margin:10px 0 30px;opacity:.9}
+#title .row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+#title .ver{position:absolute;bottom:14px;left:0;right:0;font-size:13px;opacity:.65}
+/* creator */
+#creator{pointer-events:none}
+#cpanel{pointer-events:auto;width:min(400px,100%);height:100%;overflow-y:auto;background:var(--glass);backdrop-filter:blur(14px);border-right:1px solid var(--line);padding:22px 20px 100px}
+#cpanel h2{font-size:24px;margin-bottom:4px}
+#cpanel .sub{font-size:14px;opacity:.75;margin-bottom:14px}
+.field{margin:14px 0}
+.field label{display:block;font-size:13px;opacity:.8;margin-bottom:6px}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opt{min-height:38px;padding:6px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);font-size:14px}
+.opt.on{border-color:var(--gold);background:rgba(232,196,106,.2)}
+.sw{width:38px;height:38px;border-radius:50%;border:2px solid rgba(255,255,255,.2);padding:0}
+.sw.on{border-color:var(--gold);box-shadow:0 0 0 3px rgba(232,196,106,.4)}
+input[type=text]{width:100%;font:16px Outfit;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.3);color:var(--ink)}
+#cgo{position:fixed;bottom:18px;right:18px;pointer-events:auto;font-size:17px;padding:14px 26px}
+#crotate{position:fixed;bottom:24px;left:calc(min(400px,100%) + 20px);pointer-events:none;font-size:13px;opacity:.7}
+@media(max-width:700px){#cpanel{height:58%;position:absolute;bottom:0;border-right:0;border-top:1px solid var(--line);width:100%}#crotate{display:none}#cgo{bottom:auto;top:14px}}
+/* hud */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:10}
+.card{background:var(--glass);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+#stat{position:absolute;top:12px;left:12px;width:250px}
+#stat .nm{font-family:Unbounded;font-size:15px}
+#stat .st{font-size:13px;color:var(--gold)}
+#stat .tm{font-size:14px;margin:4px 0 6px;display:flex;justify-content:space-between}
+.bar{height:7px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden;margin:3px 0 6px}
+.bar i{display:block;height:100%;border-radius:4px}
+.bl{font-size:12px;display:flex;justify-content:space-between;opacity:.85}
+#obj{position:absolute;top:12px;right:12px;width:min(300px,calc(100% - 290px));font-size:14px}
+#obj b{display:block;font-family:Unbounded;font-size:12px;color:var(--gold);font-weight:600;margin-bottom:2px}
+@media(max-width:620px){#stat{width:calc(50% - 16px)}#obj{width:calc(50% - 16px)}#stat .nm{font-size:13px}}
+#prompt{position:absolute;left:50%;bottom:120px;transform:translateX(-50%);font-size:16px;padding:10px 18px;white-space:nowrap}
+#prompt kbd{display:inline-block;background:var(--gold);color:#1d1233;border-radius:6px;padding:0 8px;margin-right:8px;font-weight:600}
+#tools{position:absolute;right:12px;bottom:12px;display:flex;gap:8px;pointer-events:auto}
+#tools .btn{padding:8px 14px;font-size:14px;background:var(--glass);backdrop-filter:blur(10px)}
+#toasts{position:absolute;top:110px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;align-items:center;width:min(440px,92%)}
+.toast{font-size:15px;padding:9px 16px;text-align:center;animation:tin .3s ease}
+@keyframes tin{from{opacity:0;transform:translateY(-8px)}}
+#help{position:absolute;left:12px;bottom:12px;font-size:13px;max-width:330px;line-height:1.6}
+#help kbd{background:rgba(255,255,255,.15);border-radius:5px;padding:0 6px}
+/* touch */
+#joy{position:absolute;left:24px;bottom:28px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.08);border:1px solid var(--line);pointer-events:auto;touch-action:none}
+#joy i{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:rgba(232,196,106,.55)}
+#tbtns{position:absolute;right:16px;bottom:76px;display:flex;flex-direction:column;gap:10px;pointer-events:auto}
+#tbtns .btn{width:64px;height:64px;border-radius:50%;padding:0;font-size:14px;background:var(--glass)}
+/* panel */
+#panel{position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;padding:16px;background:linear-gradient(transparent 40%,rgba(8,5,24,.65))}
+#pbox{width:min(720px,100%);max-height:82vh;overflow-y:auto;padding:22px 24px}
+#pbox .who{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+#pbox h3{font-size:20px}
+#pbox .role{font-size:13px;color:var(--gold)}
+#pbox .txt{font-size:17px;margin:12px 0 16px;white-space:pre-line}
+#pbox .ch{display:flex;flex-direction:column;gap:8px}
+#pbox .ch .btn{text-align:left}
+#pbox .why{font-size:12px;opacity:.75;margin-left:6px}
+.mg{margin:8px 0 14px}
+.mg .order{font-size:18px;text-align:center;margin-bottom:8px}
+.mg .drinks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-1px;margin-right:6px}
+/* journal */
+#journal{position:fixed;inset:0;z-index:31;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(8,5,24,.6)}
+#jbox{width:min(860px,100%);height:min(640px,92vh);display:flex;flex-direction:column;padding:0}
+#jtabs{display:flex;gap:4px;padding:12px 12px 0;overflow-x:auto;flex:none}
+#jtabs button{border:0;background:none;padding:10px 14px;border-radius:10px 10px 0 0;opacity:.7;min-height:44px;flex:none}
+#jtabs button.on{opacity:1;background:rgba(232,196,106,.15);color:var(--gold)}
+#jbody{flex:1;overflow-y:auto;padding:18px 22px;border-top:1px solid var(--line)}
+#jbody h4{font-family:Unbounded;font-size:14px;margin:16px 0 8px;color:var(--gold);font-weight:600}
+#jbody h4:first-child{margin-top:0}
+.qrow{padding:8px 0;border-bottom:1px solid rgba(255,255,255,.07);display:flex;gap:10px}
+.qrow .m{flex:none;width:20px;text-align:center;color:var(--gold)}
+.qrow.done{opacity:.55}
+.sk{display:grid;grid-template-columns:120px minmax(0,1fr) 46px;gap:10px;align-items:center;margin:6px 0;font-size:15px}
+.npc{border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.npc .top{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.npc small{opacity:.75}
+.mem{font-size:14px;opacity:.85;margin:2px 0}
+.stg{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+.stg span{font-size:13px;padding:6px 10px;border-radius:20px;border:1px solid rgba(255,255,255,.15);opacity:.5}
+.stg span.now{opacity:1;border-color:var(--gold);color:var(--gold)}
+.stg span.past{opacity:.85}
+/* cinematic */
+#cine{position:fixed;inset:0;z-index:25;pointer-events:none;display:flex;align-items:center;justify-content:center}
+#cine:before,#cine:after{content:"";position:absolute;left:0;right:0;height:11vh;background:#000}
+#cine:before{top:0}#cine:after{bottom:0}
+#cine p{font-family:Unbounded;font-size:clamp(20px,3.6vw,38px);text-align:center;padding:0 24px;text-shadow:0 4px 30px #000;transition:opacity 1.2s;max-width:900px}
+#cskip{position:fixed;right:16px;bottom:calc(11vh + 12px);z-index:26}
+#chap{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:radial-gradient(circle,rgba(40,20,90,.85),rgba(5,3,15,.95));transition:opacity 1s;padding:20px}
+#chap small{font-size:15px;color:var(--gold);letter-spacing:.06em}
+#chap h2{font-size:clamp(34px,7vw,70px);margin:10px 0}
+#chap p{max-width:560px;opacity:.85}
+#modal{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(5,3,15,.7);padding:16px}
+#mbox{width:min(560px,100%);max-height:88vh;overflow-y:auto;padding:24px}
+#mbox ul{padding-left:20px;margin:8px 0}
+#mbox li{margin:3px 0}
+@media(prefers-reduced-motion:reduce){.toast{animation:none}#cine p,#chap{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="title" class="screen">
+  <h1>AFTERLIFE</h1>
+  <div class="tag">The World Is Yours.</div>
+  <div class="row">
+    <button class="btn gold" id="bCont">Continue your life</button>
+    <button class="btn gold" id="bNew">Begin a new life</button>
+    <button class="btn" id="bAbout">What's in this build</button>
+  </div>
+  <div class="ver">Development stage 1 · The Crown district of Aurelia · Loading the world…</div>
+</div>
+
+<div id="creator" class="screen hide">
+  <div id="cpanel">
+    <h2>Who will you become?</h2>
+    <div class="sub">Everything here is cosmetic and can be changed later at Atelier Vesper or at home.</div>
+    <div id="cfields"></div>
+  </div>
+  <div id="crotate">Drag to turn your character</div>
+  <button class="btn gold" id="cgo">Enter Aurelia</button>
+</div>
+
+<div id="hud" class="hide">
+  <div id="stat" class="card">
+    <div class="nm" id="hName">—</div>
+    <div class="st" id="hStage">The Beginning</div>
+    <div class="tm"><span id="hTime">Day 1 · 08:00</span><span id="hMoney">40 Aur</span></div>
+    <div class="bl"><span>Energy</span><span id="hEn"></span></div><div class="bar"><i id="bEn" style="background:#7ad7ff"></i></div>
+    <div class="bl"><span>Hunger</span><span id="hHu"></span></div><div class="bar"><i id="bHu" style="background:#f2b56b"></i></div>
+  </div>
+  <div id="obj" class="card"><b>Current path</b><span id="hObj">—</span></div>
+  <div id="toasts"></div>
+  <div id="prompt" class="card hide"></div>
+  <div id="help" class="card"><kbd>WASD</kbd> move · <kbd>Shift</kbd> run · <kbd>Space</kbd> jump · drag to look · <kbd>E</kbd> interact · <kbd>J</kbd> journal<br>Gold diamonds mark where your current path leads.</div>
+  <div id="tools">
+    <button class="btn" id="tJ">Journal</button>
+    <button class="btn" id="tS">Sound on</button>
+    <button class="btn" id="tQ">Glow on</button>
+    <button class="btn" id="tM">Menu</button>
+  </div>
+  <div id="joy" class="hide"><i></i></div>
+  <div id="tbtns" class="hide"><button class="btn" id="tbE">Use</button><button class="btn" id="tbJ">Jump</button><button class="btn" id="tbR">Run</button></div>
+</div>
+
+<div id="panel" class="hide"><div id="pbox" class="card"></div></div>
+<div id="journal" class="hide"><div id="jbox" class="card"><div id="jtabs"></div><div id="jbody"></div></div></div>
+<div id="cine" class="hide"><p id="cineT"></p></div>
+<button class="btn hide" id="cskip">Skip</button>
+<div id="chap" class="hide"><small id="chN"></small><h2 id="chT"></h2><p id="chP"></p></div>
+<div id="modal" class="hide"><div id="mbox" class="card"></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/Pass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script>
+{
+/* ================= UTIL ================= */
+const $=i=>document.getElementById(i);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+let seed=11;const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const pick=a=>a[Math.floor(rnd()*a.length)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SAVE='afterlife.save.v1';
+const hot=window.claude&&window.claude.hot;
+
+if(!window.THREE){document.querySelector('#title .ver').textContent='The 3D engine could not load. Check your connection and reload.';throw new Error('no three')}
+
+/* ================= DATA ================= */
+const SK=['Intelligence','Creativity','Physical','Social','Business','Survival','Magic'];
+const SKC={Intelligence:'#7ad7ff',Creativity:'#ff8fc8',Physical:'#ff9a5a',Social:'#ffd36b',Business:'#e8c46a',Survival:'#7be0a0',Magic:'#b48cff'};
+const STAGES=['The Beginning','The Struggle','The Awakening','The Rise','The Conflict','The Freedom','Beyond'];
+const SKINS=['#ffe3d3','#f6c9a8','#e0a982','#c08259','#93603d','#64402a','#3f281b'];
+const HAIRC=['#1b1420','#4a2c1d','#a8652f','#f2d27a','#eef0ff','#e0679a','#6a7cff','#3ad1c0'];
+const EYES=['#5a3a22','#2f6fd6','#2f9e63','#8a4fd8','#d9a53a','#c93a5a'];
+const HAIRS=['Short crop','Soft bob','Long flow','High pony','Spiked','Twin buns'];
+const BODIES=['Slim','Athletic','Curvy','Broad'];
+const ACCS=['None','Visor glasses','Gold earrings','Halo circlet'];
+const MAKEUP=['None','Soft glow','Bold lip'];
+const VOICES=['Warm','Bright','Low'];
+const ANIMS=['Relaxed','Confident','Energetic'];
+const OUTFITS={
+ street:{n:'Neon Streetwear',cat:'Futuristic streetwear',p:0,top:'#262a46',acc:'#8b6cff',bot:'#191a28',legs:'pants',shoe:'#f1f1f5',jacket:1,glow:1},
+ casual:{n:'Sunday Casual',cat:'Casual everyday',p:0,top:'#f2efe9',acc:'#e4a84e',bot:'#3d5a80',legs:'shorts',shoe:'#c9a97a'},
+ sport:{n:'Skyrunner Sport',cat:'Sportswear',p:55,top:'#ffffff',acc:'#3ec6e0',bot:'#22314f',legs:'shorts',shoe:'#3ec6e0'},
+ beach:{n:'Azure Resort',cat:'Beachwear',p:80,top:'#40c9d6',acc:'#ffd1dc',bot:'#fbf7ee',legs:'shorts',shoe:'#f2d9b0'},
+ formal:{n:'Assembly Formal',cat:'Elegant formal',p:140,top:'#15152b',acc:'#e8c46a',bot:'#15152b',legs:'pants',shoe:'#0c0c14',jacket:1,long:1},
+ ranger:{n:'Frontier Ranger',cat:'Fantasy adventure',p:170,top:'#6b3a2a',acc:'#e0a040',bot:'#3a3030',legs:'pants',shoe:'#3a2418',jacket:1,long:1},
+ luxe:{n:'Gilded Luxe',cat:'Luxury fashion',p:260,top:'#f6f1ff',acc:'#e8c46a',bot:'#e4d6ff',legs:'skirt',shoe:'#e8c46a',glow:1},
+ royal:{n:'Sapphire Court',cat:'Royal',p:300,top:'#1f3fa8',acc:'#e8c46a',bot:'#f4f1ff',legs:'skirt',shoe:'#e8c46a',long:1,glow:1},
+ celest:{n:'Celestial Veil',cat:'Magical & celestial',p:340,top:'#d4dcff',acc:'#9fe6ff',bot:'#8f9bff',legs:'skirt',shoe:'#ffffff',glow:1,long:1},
+ winter:{n:'First Frost',cat:'Seasonal',p:120,top:'#bfe3ff',acc:'#ffffff',bot:'#2a3a6a',legs:'pants',shoe:'#ffffff',long:1,jacket:1},
+ barista:{n:'Café Aurora apron',top:'#f4efe6',acc:'#b8651b',bot:'#2a2a35',legs:'pants',shoe:'#222',npc:1},
+ scholar:{n:'Academy blazer',top:'#23234a',acc:'#e8c46a',bot:'#1a1a30',legs:'pants',shoe:'#111',jacket:1,long:1,npc:1},
+ kitchen:{n:'Kitchen wear',top:'#ffd08a',acc:'#3aa86b',bot:'#3a5a40',legs:'skirt',shoe:'#5a3a22',npc:1},
+ merchant:{n:'Merchant silks',top:'#6a1f3a',acc:'#e8c46a',bot:'#2a1a20',legs:'pants',shoe:'#2a1a10',long:1,npc:1}
+};
+const LESSONS=[
+ {t:'The Weave',x:'Long ago every choice, bond and possible future in Aurelia was threaded through a living force called the Weave. When it fractured, futures began to slip loose — contracts failed, seasons drifted, and old prophecies stopped coming true.'},
+ {t:'The Five Factions',x:'The Crown Assembly governs The Crown. The Meridian Guild controls most trade routes between regions. The Astral Academy studies the Celestial Reach. The Freebound reject fixed destinies. And the Veiled work in secret — nobody agrees on what they want.'},
+ {t:'The Unwritten',x:'People who arrived after the fracture have no thread in the old ledgers. The Assembly calls them unpredictable. Some scholars call them the only people still able to change what comes next.'},
+ {t:'The Five Regions',x:'The Crown, seat of opportunity. The Verdant Lands, world of creation. The Azure Coast, world of freedom. The Ashen Frontier, world of courage. The Celestial Reach, the world beyond imagination.'}
+];
+const EXAM=[
+ {q:'Which faction controls most trade routes between regions?',a:['The Crown Assembly','The Meridian Guild','The Freebound'],c:1},
+ {q:'What did the Weave connect?',a:['Choices, bonds and possible futures','Rivers and roads','The five royal bloodlines'],c:0},
+ {q:'What are people with no thread in the old ledgers called?',a:['The Veiled','The Unwritten','The Freebound'],c:1}
+];
+const PATHS=[
+ {n:'Designer',req:{Creativity:3,Business:2},d:'Nova at Atelier Vesper offers paid design commissions.',live:1},
+ {n:'Inventor',req:{Intelligence:3,Creativity:2},d:'Research labs of The Crown — opens in a later stage.'},
+ {n:'Community leader',req:{Social:3,Business:1},d:'Ward councils and civic projects — opens in a later stage.'},
+ {n:'Explorer',req:{Physical:3,Survival:2},d:'Expeditions into the Ashen Frontier — opens in a later stage.'},
+ {n:'Weaver',req:{Magic:2,Intelligence:2},d:'Astral Academy research — opens in a later stage.'}
+];
+const RANKS=['Trainee','Barista','Shift lead'];
+
+/* ================= THREE SETUP ================= */
+const cv=$('c');
+const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(58,1,.1,1500);
+scene.fog=new THREE.Fog('#c9b8ff',120,520);
+const hemi=new THREE.HemisphereLight('#e6e8ff','#5a3f8a',.8);scene.add(hemi);
+const sun=new THREE.DirectionalLight('#fff',1.2);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+{const s=sun.shadow.camera;s.left=s.bottom=-75;s.right=s.top=75;s.near=1;s.far=320;sun.shadow.bias=-.0006;sun.shadow.normalBias=.02}
+scene.add(sun,sun.target);
+let composer=null,bloom=null,glow=true;
+try{composer=new THREE.EffectComposer(renderer);composer.addPass(new THREE.RenderPass(scene,camera));bloom=new THREE.UnrealBloomPass(new THREE.Vector2(512,512),.45,.5,.94);composer.addPass(bloom)}catch(e){composer=null;glow=false}
+
+const GRAD=(()=>{const t=new THREE.DataTexture(new Uint8Array([95,165,225,255]),4,1,THREE.RedFormat);t.minFilter=t.magFilter=THREE.NearestFilter;t.needsUpdate=true;return t})();
+const TM=(c,e,ei)=>{const m=new THREE.MeshToonMaterial({color:c,gradientMap:GRAD});if(e){m.emissive=new THREE.Color(e);m.emissiveIntensity=ei||1}return m};
+const SM=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6,metalness:.05},o||{}));
+const mesh=(g,m,cast=true,rec=false)=>{const x=new THREE.Mesh(g,m);x.castShadow=cast;x.receiveShadow=rec;return x};
+const GOLD=SM('#e8c46a',{metalness:.85,roughness:.25,emissive:'#6a4a10',emissiveIntensity:.35});
+const MARBLE=SM('#dcd5ee',{roughness:.35});
+const NIGHT_MATS=[];// {m,day,night}
+
+/* ================= CHARACTER BUILDER ================= */
+function makeChar(L){
+ const o=OUTFITS[L.outfit]||OUTFITS.street;
+ const B={Slim:[.92,1,.95],Athletic:[1.04,1.02,1],Curvy:[1.06,.99,1.05],Broad:[1.16,1.03,1.08]}[L.body]||[1,1,1];
+ const aeth=L.species==='Aetherian';
+ const skin=TM(L.skin,aeth?'#a58cff':null,aeth?.3:0);
+ const top=TM(o.top,o.glow?o.acc:null,.18),bot=TM(o.bot),acc=TM(o.acc,o.glow?o.acc:null,.5),shoe=TM(o.shoe),hair=TM(L.hairColor,L.hairColor,.12);
+ const root=new THREE.Group(),body=new THREE.Group();root.add(body);body.scale.set(B[0],B[1],B[0]);
+ const cap=(r,l,m)=>mesh(new THREE.CapsuleGeometry(r,l,5,12),m);
+ const sph=(r,m)=>mesh(new THREE.SphereGeometry(r,18,14),m);
+ const legs=[-1,1].map(s=>{const p=new THREE.Group();p.position.set(.1*s,.9,0);body.add(p);
+  const lg=cap(.07,.66,o.legs==='pants'?bot:skin);lg.position.y=-.42;p.add(lg);
+  if(o.legs==='shorts'){const sh=cap(.088,.15,bot);sh.position.y=-.13;p.add(sh)}
+  const sh=mesh(new THREE.BoxGeometry(.13,.1,.25),shoe);sh.position.set(0,-.85,.04);p.add(sh);return p});
+ if(o.legs==='skirt'){const sk=mesh(new THREE.CylinderGeometry(.17,.3*B[2],.38,18,1,true),bot);sk.material.side=THREE.DoubleSide;sk.position.y=.83;body.add(sk)}
+ const hip=cap(.15,.05,bot);hip.position.y=.95;hip.scale.set(1*B[2],1,.8);body.add(hip);
+ const torso=cap(.165,.3,top);torso.position.y=1.2;torso.scale.set(1,1,.74);body.add(torso);
+ if(L.body==='Curvy'){const ch=cap(.12,.12,top);ch.rotation.z=Math.PI/2;ch.position.set(0,1.27,.06);ch.scale.set(1,1,.8);body.add(ch)}
+ const belt=mesh(new THREE.TorusGeometry(.158,.02,6,24),acc);belt.rotation.x=Math.PI/2;belt.scale.set(1,.76,1);belt.position.y=1.01;body.add(belt);
+ if(o.jacket){const col=mesh(new THREE.TorusGeometry(.11,.035,8,20),acc);col.rotation.x=Math.PI/2;col.position.y=1.43;body.add(col);
+  const z=mesh(new THREE.BoxGeometry(.02,.42,.02),acc);z.position.set(0,1.2,.125);body.add(z)}
+ const neck=mesh(new THREE.CylinderGeometry(.05,.055,.12,10),skin);neck.position.y=1.5;body.add(neck);
+ const arms=[-1,1].map(s=>{const p=new THREE.Group();p.position.set(.23*s,1.41,0);body.add(p);
+  const a=cap(.048,.48,skin);a.position.y=-.29;p.add(a);
+  const sl=cap(.062,o.long?.42:.13,top);sl.position.y=o.long?-.24:-.08;p.add(sl);
+  const h=sph(.052,skin);h.position.y=-.57;p.add(h);p.rotation.z=.07*s;return p});
+ const head=new THREE.Group();head.position.y=1.68;body.add(head);
+ const hd=sph(.15,skin);hd.scale.set(.93,1.04,.97);head.add(hd);
+ const eyeM=TM(L.eyes,L.eyes,.35),whiteM=new THREE.MeshBasicMaterial({color:'#ffffff'});
+ [-1,1].forEach(s=>{
+  const w=mesh(new THREE.SphereGeometry(.034,14,10),whiteM,false);w.scale.set(1,1.15,.45);w.position.set(.054*s,.0,.128);head.add(w);
+  const e=mesh(new THREE.SphereGeometry(.026,14,10),eyeM,false);e.scale.set(1,1.2,.5);e.position.set(.054*s,-.002,.139);head.add(e);
+  const hl=mesh(new THREE.SphereGeometry(.008,8,6),whiteM,false);hl.position.set(.054*s+.008,.012,.152);head.add(hl);
+  const br=mesh(new THREE.BoxGeometry(.055,.011,.012),hair,false);br.position.set(.056*s,.052,.138);br.rotation.z=-.12*s;head.add(br);
+  if(aeth){const ear=mesh(new THREE.ConeGeometry(.025,.1,8),skin,false);ear.rotation.z=-1.25*s;ear.position.set(.15*s,.01,-.01);head.add(ear)}
+ });
+ const nose=mesh(new THREE.SphereGeometry(.015,8,6),skin,false);nose.position.set(0,-.025,.147);head.add(nose);
+ const lipC=L.makeup==='Bold lip'?'#c2185b':L.makeup==='Soft glow'?'#e88a9a':new THREE.Color(L.skin).multiplyScalar(.78).getStyle();
+ const lip=mesh(new THREE.CapsuleGeometry(.011,.03,3,6),TM(lipC),false);lip.rotation.z=Math.PI/2;lip.position.set(0,-.072,.133);head.add(lip);
+ if(L.makeup==='Soft glow'){[-1,1].forEach(s=>{const b=mesh(new THREE.CircleGeometry(.014,12),new THREE.MeshBasicMaterial({color:'#ff8fa8',transparent:true,opacity:.3}),false);b.position.set(.088*s,-.05,.126);b.rotation.y=.55*s;head.add(b)})}
+ if(aeth){const mk=TM('#9fe6ff','#9fe6ff',1.6);[[0,.09,.135],[-.03,.075,.135],[.03,.075,.135]].forEach(p=>{const d=mesh(new THREE.SphereGeometry(.008,6,6),mk,false);d.position.set(...p);head.add(d)})}
+ // hair
+ const hc=mesh(new THREE.SphereGeometry(.162,22,16,0,Math.PI*2,0,1.62),hair);hc.rotation.x=-.42;hc.position.set(0,.012,-.008);head.add(hc);
+ const add=(m,p,s,r)=>{m.position.set(...p);if(s)m.scale.set(...s);if(r)m.rotation.set(...r);head.add(m);return m};
+ const st=L.hair;
+ if(st==='Soft bob'){add(mesh(new THREE.SphereGeometry(.178,20,14,Math.PI/2+.75,Math.PI*2-1.5,.9,1.25),hair),[0,-.02,-.005]);add(mesh(new THREE.SphereGeometry(.17,16,10,Math.PI*.15,Math.PI*.7,0,.9),hair),[0,.02,.01],null,[.25,0,0])}
+ if(st==='Long flow'){add(cap(.14,.3,hair),[0,-.24,-.075],[1.05,1,.55]);[-1,1].forEach(s=>add(cap(.045,.3,hair),[.12*s,-.2,.02]))}
+ if(st==='High pony'){add(sph(.06,hair),[0,.12,-.14]);add(cap(.05,.32,hair),[0,-.08,-.22],null,[.35,0,0])}
+ if(st==='Spiked'){for(let i=0;i<9;i++){const a=i/9*Math.PI*2;add(mesh(new THREE.ConeGeometry(.05,.16,6),hair),[Math.cos(a)*.08,.14,Math.sin(a)*.07-.03],null,[Math.sin(a)*.6-.3,0,-Math.cos(a)*.6])}}
+ if(st==='Twin buns'){[-1,1].forEach(s=>add(sph(.068,hair),[.11*s,.13,-.03]))}
+ if(st==='Short crop'){add(mesh(new THREE.SphereGeometry(.166,16,10,Math.PI*.2,Math.PI*.6,.2,.75),hair),[0,.0,.0],null,[.1,0,0])}
+ if(L.acc==='Visor glasses'){add(mesh(new THREE.BoxGeometry(.2,.04,.02),new THREE.MeshStandardMaterial({color:'#9fe6ff',emissive:'#5fd0ff',emissiveIntensity:.8,transparent:true,opacity:.75})),[0,.002,.158])}
+ if(L.acc==='Gold earrings'){[-1,1].forEach(s=>add(mesh(new THREE.SphereGeometry(.017,10,8),GOLD,false),[.142*s,-.06,0]))}
+ if(L.acc==='Halo circlet'){add(mesh(new THREE.TorusGeometry(.13,.01,8,32),TM('#fff2b0','#ffd76a',1.8),false),[0,.27,-.02],null,[Math.PI/2-.25,0,0])}
+ const an={Relaxed:[.55,7.5,0],Confident:[.75,8.5,.02],Energetic:[.95,10.5,.045]}[L.anim]||[.7,8.5,.02];
+ root.userData={legs,arms,head,body,an,ph:Math.random()*6};
+ return root;
+}
+function animChar(ch,spd,dt){const u=ch.userData;const mv=clamp(spd/4,0,1.6);u.ph+=dt*u.an[1]*(.35+mv*.65);
+ const sw=Math.sin(u.ph)*u.an[0]*mv;u.legs[0].rotation.x=sw;u.legs[1].rotation.x=-sw;u.arms[0].rotation.x=-sw*.8;u.arms[1].rotation.x=sw*.8;
+ u.body.position.y=Math.abs(Math.sin(u.ph))*(.03+u.an[2])*mv+(mv<.05?Math.sin(u.ph*.25)*.006:0);
+ u.head.rotation.y=mv<.05?Math.sin(u.ph*.15)*.15:0}
+function disposeTree(o){o.traverse(x=>{if(x.geometry)x.geometry.dispose();if(x.material&&x.material!==GOLD&&x.material!==MARBLE)x.material.dispose()})}
+
+/* ================= TEXTURES ================= */
+function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t}
+const winTex=()=>canvasTex(64,128,(x,w,h)=>{x.fillStyle='#000';x.fillRect(0,0,w,h);for(let i=0;i<8;i++)for(let j=0;j<16;j++)if(rnd()<.5){x.fillStyle=pick(['#ffe7a8','#cfe0ff','#d9c2ff','#ffffff','#ffd0f0']);x.fillRect(i*8+2,j*8+2,4,5)}});
+const plazaTex=canvasTex(512,512,(x,w,h)=>{x.fillStyle='#c4bbdc';x.fillRect(0,0,w,h);for(let i=0;i<8;i++)for(let j=0;j<8;j++){x.fillStyle=(i+j)%2?'#bdb3d8':'#cbc3e2';x.fillRect(i*64+1,j*64+1,62,62)}x.strokeStyle='rgba(200,160,80,.5)';x.lineWidth=2;for(let i=0;i<=8;i++){x.beginPath();x.moveTo(i*64,0);x.lineTo(i*64,h);x.stroke();x.beginPath();x.moveTo(0,i*64);x.lineTo(w,i*64);x.stroke()}});
+plazaTex.wrapS=plazaTex.wrapT=THREE.RepeatWrapping;plazaTex.repeat.set(14,14);
+const cloudTex=canvasTex(512,512,(x,w,h)=>{x.clearRect(0,0,w,h);for(let i=0;i<90;i++){const px=rnd()*w,py=rnd()*h,r=30+rnd()*70;const g=x.createRadialGradient(px,py,0,px,py,r);g.addColorStop(0,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(px-r,py-r,r*2,r*2)}});
+cloudTex.wrapS=cloudTex.wrapT=THREE.RepeatWrapping;cloudTex.repeat.set(4,4);
+function labelSprite(text,sub,col){const t=canvasTex(512,128,(x,w,h)=>{x.fillStyle='rgba(20,12,50,.72)';const r=28;x.beginPath();x.roundRect?x.roundRect(8,14,w-16,h-28,r):x.rect(8,14,w-16,h-28);x.fill();x.strokeStyle=col||'#e8c46a';x.lineWidth=3;x.stroke();x.fillStyle=col||'#f3d78a';x.font='600 40px Unbounded, Outfit, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(text,w/2,sub?54:h/2);if(sub){x.fillStyle='#e9e4ff';x.font='26px Outfit, sans-serif';x.fillText(sub,w/2,90)}});
+ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false}));s.scale.set(4,1,1);return s}
+
+/* ================= WORLD ================= */
+const world=new THREE.Group();scene.add(world);
+const skyU={top:{value:new THREE.Color()},hor:{value:new THREE.Color()},bot:{value:new THREE.Color()}};
+const sky=new THREE.Mesh(new THREE.SphereGeometry(700,32,16),new THREE.ShaderMaterial({uniforms:skyU,side:THREE.BackSide,depthWrite:false,fog:false,
+ vertexShader:'varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:'uniform vec3 top,hor,bot;varying vec3 vP;void main(){float h=vP.y;vec3 c=h>0.?mix(hor,top,pow(clamp(h*1.4,0.,1.),.55)):mix(hor,bot,clamp(-h*2.5,0.,1.));gl_FragColor=vec4(c,1.);}'}));
+scene.add(sky);
+const starG=new THREE.BufferGeometry();{const a=[];for(let i=0;i<1400;i++){const t=rnd()*Math.PI*2,p=Math.acos(rnd()*.95);a.push(Math.cos(t)*Math.sin(p)*650,Math.cos(p)*650,Math.sin(t)*Math.sin(p)*650)}starG.setAttribute('position',new THREE.Float32BufferAttribute(a,3))}
+const stars=new THREE.Points(starG,new THREE.PointsMaterial({color:'#ffffff',size:2.2,sizeAttenuation:false,transparent:true,opacity:0,fog:false,depthWrite:false}));scene.add(stars);
+const moon=mesh(new THREE.SphereGeometry(14,24,16),new THREE.MeshBasicMaterial({color:'#f2eeff',fog:false,transparent:true}),false);moon.position.set(-220,260,-420);scene.add(moon);
+const auroraM=new THREE.MeshBasicMaterial({color:'#b48cff',transparent:true,opacity:0,side:THREE.DoubleSide,fog:false,depthWrite:false,blending:THREE.AdditiveBlending});
+for(let i=0;i<3;i++){const a=mesh(new THREE.PlaneGeometry(600,60),auroraM,false);a.position.set(-100+i*90,200+i*20,-480);a.rotation.z=.12*i-.1;scene.add(a)}
+
+// Floating platform
+const plat=mesh(new THREE.CylinderGeometry(72,64,4,96),SM('#d9d2ee',{roughness:.5}),false,true);plat.position.y=-2;world.add(plat);
+const top=mesh(new THREE.CircleGeometry(72,96),new THREE.MeshLambertMaterial({color:'#b4aad0',map:plazaTex}),false,true);top.rotation.x=-Math.PI/2;top.position.y=.01;world.add(top);
+const under=mesh(new THREE.ConeGeometry(64,46,48,1,true),SM('#6b5aa8',{emissive:'#3a2a80',emissiveIntensity:.4,side:THREE.DoubleSide}),false);under.rotation.x=Math.PI;under.position.y=-27;world.add(under);
+const coreGlow=mesh(new THREE.OctahedronGeometry(8,0),TM('#c9b0ff','#a07aff',2),false);coreGlow.position.y=-52;world.add(coreGlow);
+const rim=mesh(new THREE.TorusGeometry(72,.35,8,160),GOLD,false);rim.rotation.x=Math.PI/2;rim.position.y=.1;world.add(rim);
+const rail=mesh(new THREE.CylinderGeometry(71.5,71.5,1.1,120,1,true),new THREE.MeshStandardMaterial({color:'#bfe6ff',transparent:true,opacity:.18,emissive:'#7fc8ff',emissiveIntensity:.3,side:THREE.DoubleSide,depthWrite:false}),false);rail.position.y=.6;world.add(rail);
+const railTop=mesh(new THREE.TorusGeometry(71.5,.08,6,160),GOLD,false);railTop.rotation.x=Math.PI/2;railTop.position.y=1.15;world.add(railTop);
+for(const r of [12,24]){const ring=mesh(new THREE.RingGeometry(r-.15,r+.15,96),new THREE.MeshBasicMaterial({color:'#e8c46a'}),false);ring.rotation.x=-Math.PI/2;ring.position.y=.02;world.add(ring)}
+// paths (radial)
+for(let i=0;i<4;i++){const p=mesh(new THREE.PlaneGeometry(5,46),new THREE.MeshLambertMaterial({color:'#a99fca'}),false,true);p.rotation.x=-Math.PI/2;p.rotation.z=i*Math.PI/2;p.position.set(Math.sin(i*Math.PI/2)*35,.015,Math.cos(i*Math.PI/2)*35);world.add(p)}
+// clouds below
+const cloudM=new THREE.MeshBasicMaterial({map:cloudTex,transparent:true,opacity:.85,depthWrite:false,color:'#ffe9f6'});
+const clouds=mesh(new THREE.PlaneGeometry(1400,1400),cloudM,false);clouds.rotation.x=-Math.PI/2;clouds.position.y=-70;scene.add(clouds);
+const clouds2=clouds.clone();clouds2.material=cloudM.clone();clouds2.material.opacity=.5;clouds2.position.y=-40;scene.add(clouds2);
+
+const COLL=[];// boxes {x0,x1,z0,z1}
+const CIRC=[];// {x,z,r}
+const box=(x0,x1,z0,z1)=>COLL.push({x0,x1,z0,z1});
+const WINM=[];
+function glassTower(x,z,w,d,h,y0,col,shape){
+ const t=winTex();t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(Math.max(1,w/7),Math.max(1,h/12));
+ const m=new THREE.MeshStandardMaterial({color:col,metalness:.55,roughness:.18,emissive:'#ffffff',emissiveMap:t,emissiveIntensity:.3});WINM.push(m);
+ const g=shape==='cyl'?new THREE.CylinderGeometry(w/2,w/2*1.08,h,24):new THREE.BoxGeometry(w,h,d);
+ const b=mesh(g,m,y0>-5,false);b.position.set(x,y0+h/2,z);world.add(b);
+ const cr=shape==='cyl'?mesh(new THREE.CylinderGeometry(w/2*1.05,w/2*1.05,.6,24),GOLD,false):mesh(new THREE.BoxGeometry(w+.6,.6,d+.6),GOLD,false);cr.position.set(x,y0+h,z);world.add(cr);
+ if(rnd()<.6){const sp=mesh(new THREE.ConeGeometry(Math.min(w,d)*.18,h*.22,8),TM('#fff2c0','#e8c46a',.9),false);sp.position.set(x,y0+h+h*.11,z);world.add(sp)}
+ return b}
+// skyline rising from below the clouds
+seed=42;
+for(let i=0;i<46;i++){const a=i/46*Math.PI*2+rnd()*.08,r=105+rnd()*120,h=60+rnd()*170;glassTower(Math.cos(a)*r,Math.sin(a)*r,8+rnd()*14,8+rnd()*14,h,-90,pick(['#9fb4ff','#c2a8ff','#8fd3ff','#e9dcff','#7a8cff']),rnd()<.35?'cyl':'box')}
+// luminous bridges between far towers
+const bridgeM=TM('#fff1c4','#e8c46a',1.3);
+for(let i=0;i<5;i++){const a=i*1.3+.4,b=a+.55,r1=125,r2=140,y=40+i*12;const c=new THREE.CatmullRomCurve3([new THREE.Vector3(Math.cos(a)*r1,y,Math.sin(a)*r1),new THREE.Vector3(Math.cos((a+b)/2)*(r1+r2)/2*.97,y-8,Math.sin((a+b)/2)*(r1+r2)/2*.97),new THREE.Vector3(Math.cos(b)*r2,y,Math.sin(b)*r2)]);world.add(mesh(new THREE.TubeGeometry(c,30,.5,6),bridgeM,false))}
+// floating islands with gardens
+const ISL=[];
+const leafC=['#7be0b0','#a8f0c8','#ffb6e1','#c9b0ff','#9fe6ff'];
+for(let i=0;i<9;i++){const g=new THREE.Group();const a=i/9*Math.PI*2+.35,r=84+rnd()*14;g.position.set(Math.cos(a)*r,10+rnd()*18,Math.sin(a)*r);
+ const rock=mesh(new THREE.ConeGeometry(5+rnd()*3,9,7),TM('#8d7cc0'),false);rock.rotation.x=Math.PI;rock.position.y=-4.5;g.add(rock);
+ const gr=mesh(new THREE.CylinderGeometry(5.6,5.2,1,10),TM('#86e0a8'),false);g.add(gr);
+ for(let k=0;k<3;k++){const tr=mesh(new THREE.CylinderGeometry(.25,.35,2.5,6),TM('#7a5a8a'),false);const px=(rnd()-.5)*6,pz=(rnd()-.5)*6;tr.position.set(px,1.7,pz);g.add(tr);const cn=mesh(new THREE.IcosahedronGeometry(1.6+rnd(),0),TM(pick(leafC),null),false);cn.position.set(px,3.6,pz);g.add(cn)}
+ const fall=mesh(new THREE.CylinderGeometry(.5,.9,22,8,1,true),new THREE.MeshBasicMaterial({color:'#bfeaff',transparent:true,opacity:.35,depthWrite:false}),false);fall.position.set(3,-11,0);g.add(fall);
+ world.add(g);ISL.push({g,y:g.position.y,p:rnd()*6})}
+// sky pods (floating transport)
+const PODS=[];const podM=TM('#ffffff','#9fe6ff',1.2),podB=TM('#2a2a55');
+for(let i=0;i<10;i++){const g=new THREE.Group();const b=mesh(new THREE.CapsuleGeometry(.9,2.6,4,10),podB,false);b.rotation.z=Math.PI/2;g.add(b);const s=mesh(new THREE.BoxGeometry(3.2,.25,1.95),podM,false);g.add(s);scene.add(g);PODS.push({g,r:90+rnd()*70,y:22+rnd()*40,sp:(.04+rnd()*.05)*(rnd()<.5?-1:1),a:rnd()*6})}
+
+// ---- Crystal fountain ----
+const fount=new THREE.Group();world.add(fount);
+fount.add(mesh(new THREE.CylinderGeometry(6,6.4,.9,48),MARBLE,true,true).translateY(.45));
+const water=mesh(new THREE.CircleGeometry(5.6,48),new THREE.MeshStandardMaterial({color:'#6fe0ff',emissive:'#3ab8ff',emissiveIntensity:.5,transparent:true,opacity:.8,roughness:.1}),false);water.rotation.x=-Math.PI/2;water.position.y=.86;fount.add(water);
+fount.add(mesh(new THREE.CylinderGeometry(1.8,2.3,2.2,24),MARBLE,true).translateY(1.6));
+fount.add(mesh(new THREE.TorusGeometry(6.2,.14,8,64),GOLD,false).rotateX(Math.PI/2).translateZ(-.92));
+const crystal=mesh(new THREE.OctahedronGeometry(1.15,0),new THREE.MeshStandardMaterial({color:'#d9c2ff',emissive:'#9b6cff',emissiveIntensity:1.6,roughness:.1,metalness:.2,flatShading:true}),true);crystal.scale.y=1.8;crystal.position.y=5;fount.add(crystal);
+const shards=[];for(let i=0;i<4;i++){const s=mesh(new THREE.OctahedronGeometry(.3,0),new THREE.MeshStandardMaterial({color:'#bfeaff',emissive:'#5fd0ff',emissiveIntensity:1.8}),false);fount.add(s);shards.push(s)}
+CIRC.push({x:0,z:0,r:6.6});
+const PN=260,pPos=new Float32Array(PN*3),pVel=[];
+for(let i=0;i<PN;i++){pPos[i*3]=(rnd()-.5)*3;pPos[i*3+1]=rnd()*10;pPos[i*3+2]=(rnd()-.5)*3;pVel.push(.5+rnd()*1.2)}
+const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(pPos,3));
+const sparks=new THREE.Points(pg,new THREE.PointsMaterial({color:'#e9dcff',size:.18,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false}));fount.add(sparks);
+
+// lamps & planters
+const lampM=TM('#fff7dd','#ffe3a0',.3);NIGHT_MATS.push({m:lampM,d:.3,n:2.4});
+function lamp(x,z){const p=mesh(new THREE.CylinderGeometry(.08,.12,3.6,8),GOLD,true);p.position.set(x,1.8,z);world.add(p);const b=mesh(new THREE.SphereGeometry(.32,14,10),lampM,false);b.position.set(x,3.8,z);world.add(b);const r=mesh(new THREE.TorusGeometry(.42,.04,6,20),GOLD,false);r.position.set(x,3.8,z);r.rotation.x=Math.PI/2;world.add(r)}
+for(let i=0;i<16;i++){const a=i/16*Math.PI*2+Math.PI/16;lamp(Math.cos(a)*18,Math.sin(a)*18)}
+for(let i=0;i<12;i++){const a=i/12*Math.PI*2+.26;lamp(Math.cos(a)*30,Math.sin(a)*30)}
+const blossomM=TM('#ffd1ec','#ff9ad5',.35);NIGHT_MATS.push({m:blossomM,d:.35,n:1.2});
+for(let i=0;i<8;i++){const a=i/8*Math.PI*2+Math.PI/8,x=Math.cos(a)*25,z=Math.sin(a)*25;const pl=mesh(new THREE.CylinderGeometry(1.3,1.1,.8,16),MARBLE,true,true);pl.position.set(x,.4,z);world.add(pl);
+ const tr=mesh(new THREE.CylinderGeometry(.15,.22,2.6,7),TM('#6d4c7d'),true);tr.position.set(x,2,z);world.add(tr);
+ const cn=mesh(new THREE.IcosahedronGeometry(1.5,1),i%2?blossomM:TM('#9ff0c4'),true);cn.position.set(x,3.7,z);cn.scale.set(1,.85,1);world.add(cn);CIRC.push({x,z,r:1.5})}
+
+// ---- Named locations ----
+const SIGNS=[],SPIN=[];
+function door(x,z,ry,w=3.2,h=4.4){const d=mesh(new THREE.PlaneGeometry(w,h),TM('#fff4cf','#ffd98a',1.1),false);d.position.set(x,h/2,z);d.rotation.y=ry;world.add(d);const f=mesh(new THREE.TorusGeometry(w/2+.2,.12,6,24,Math.PI),GOLD,false);f.position.set(x,h-w/2+.1,z);f.rotation.y=ry;world.add(f)}
+function sign(t,sub,x,y,z){const s=labelSprite(t,sub);s.position.set(x,y,z);s.scale.set(6,1.5,1);world.add(s);SIGNS.push(s)}
+const hallM=SM('#f3efff',{roughness:.35}),violetGlass=new THREE.MeshStandardMaterial({color:'#b9a2ff',metalness:.3,roughness:.08,emissive:'#7a5cff',emissiveIntensity:.35,transparent:true,opacity:.82});
+NIGHT_MATS.push({m:violetGlass,d:.35,n:.9});
+// Academy (north)
+{const h=mesh(new THREE.BoxGeometry(26,12,14),hallM,true,true);h.position.set(0,6,-46);world.add(h);
+ for(let i=-5;i<=5;i++){const c=mesh(new THREE.CylinderGeometry(.35,.4,11,10),MARBLE,true);c.position.set(i*2.3,5.5,-38.6);world.add(c)}
+ const roof=mesh(new THREE.BoxGeometry(27,.8,15),GOLD,true);roof.position.set(0,12.2,-46);world.add(roof);
+ const dome=mesh(new THREE.SphereGeometry(6.5,32,16,0,Math.PI*2,0,Math.PI/2),violetGlass,true);dome.position.set(0,12.6,-46);world.add(dome);
+ const ring=mesh(new THREE.TorusGeometry(8.5,.18,8,64),GOLD,false);ring.position.set(0,17,-46);ring.rotation.x=Math.PI/2-.2;world.add(ring);ring.userData.spin=1;SPIN.push(ring);
+ for(const s of[-1,1]){glassTower(16.5*s,-46,5,5,22,0,'#c9b8ff','cyl');CIRC.push({x:16.5*s,z:-46,r:3})}
+ door(0,-38.95,0);sign('Lumen Academy','Education · Exams',0,14.6,-38);box(-13,13,-53,-39)}
+// Café Aurora (east)
+{const h=mesh(new THREE.BoxGeometry(12,8,18),SM('#fff3e6',{roughness:.4}),true,true);h.position.set(44,4,0);world.add(h);
+ const gl=mesh(new THREE.BoxGeometry(.3,5,14),new THREE.MeshStandardMaterial({color:'#ffd9a0',emissive:'#ffb870',emissiveIntensity:.6,transparent:true,opacity:.7}),false);gl.position.set(37.9,3.2,0);world.add(gl);NIGHT_MATS.push({m:gl.material,d:.5,n:1.6});
+ const aw=mesh(new THREE.BoxGeometry(3,.2,18),TM('#ff8a7a'),true);aw.position.set(36.6,7,0);aw.rotation.z=-.3;world.add(aw);
+ glassTower(46,0,9,12,14,8,'#ffd0b0');
+ door(37.8,0,-Math.PI/2,3,4);sign('Café Aurora','Work · Meals',36.5,9.6,0);box(38,50,-9,9);
+ for(const z of[-6,6,-11,11]){const t=mesh(new THREE.CylinderGeometry(.8,.8,.1,16),MARBLE,true);t.position.set(33,1,z);world.add(t);const l=mesh(new THREE.CylinderGeometry(.08,.08,1,6),GOLD,true);l.position.set(33,.5,z);world.add(l);CIRC.push({x:33,z,r:.9})}}
+// Atelier Vesper (west)
+{const h=mesh(new THREE.BoxGeometry(12,10,18),violetGlass,true);h.position.set(-44,5,0);world.add(h);
+ const fr=mesh(new THREE.BoxGeometry(12.4,.6,18.4),GOLD,false);fr.position.set(-44,10,0);world.add(fr);
+ glassTower(-46,0,8,10,20,10,'#ffc2e6');
+ door(-37.85,0,Math.PI/2,3,4.4);sign('Atelier Vesper','Fashion · Style',-36.5,11.6,0);box(-50,-38,-9,9)}
+// Halcyon Residences (south-west)
+{glassTower(-34,36,14,14,30,0,'#a9c4ff');for(let i=1;i<6;i++){const b=mesh(new THREE.BoxGeometry(15,.3,15),GOLD,false);b.position.set(-34,i*5,36);world.add(b)}
+ door(-34,28.95,Math.PI);sign('Halcyon Residences','Home · Rest',-34,7.2,28.2);box(-41,-27,29,43)}
+// Market Row (south-east)
+{const h=mesh(new THREE.BoxGeometry(18,6,8),SM('#fbe9d2'),true,true);h.position.set(34,3,40);world.add(h);box(25,43,36,44);
+ [['#ff8a7a',28.5],['#7be0a0',40]].forEach(([c,x])=>{const st=mesh(new THREE.BoxGeometry(5,1.1,2.4),SM('#c9a07a'),true,true);st.position.set(x,.55,33.5);world.add(st);
+  const cn=mesh(new THREE.BoxGeometry(5.6,.2,3.4),TM(c),true);cn.position.set(x,3.4,33.4);cn.rotation.x=.12;world.add(cn);
+  for(const s of[-1,1]){const p=mesh(new THREE.CylinderGeometry(.07,.07,3.2,6),GOLD,true);p.position.set(x+2.6*s,1.7,32.4);world.add(p)}
+  for(let k=0;k<4;k++){const cr=mesh(new THREE.BoxGeometry(.8,.6,.8),SM(pick(['#e0b070','#c88a50','#f2d27a'])),true);cr.position.set(x-1.6+k*1.05,1.4,33.6);world.add(cr)}
+  box(x-2.8,x+2.8,32.2,35)});
+ const bd=mesh(new THREE.BoxGeometry(2.6,1.8,.2),SM('#3a2a6a',{emissive:'#5a3fd0',emissiveIntensity:.4}),true);bd.position.set(34.2,1.6,31.6);world.add(bd);
+ for(const s of[-1,1]){const p=mesh(new THREE.CylinderGeometry(.08,.08,2.5,6),GOLD,true);p.position.set(34.2+1.35*s,1.25,31.6);world.add(p)}
+ sign('Market Row','Food · Trade',34,7.6,36);CIRC.push({x:34.2,z:31.6,r:1.4})}
+// Skyway Gate (south)
+const gateBar=mesh(new THREE.PlaneGeometry(9,9),new THREE.MeshBasicMaterial({color:'#9fe6ff',transparent:true,opacity:.35,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}),false);
+{const arch=mesh(new THREE.TorusGeometry(6,.6,10,40,Math.PI),GOLD,true);arch.position.set(0,0,66);world.add(arch);
+ gateBar.position.set(0,4.5,66);world.add(gateBar);
+ const br=mesh(new THREE.BoxGeometry(5,.4,160),TM('#fff1c4','#e8c46a',.9),false);br.position.set(0,-.2,148);world.add(br);
+ sign('Skyway Gate','To the Verdant Lands',0,9.5,64)}
+
+/* ================= DAY / NIGHT ================= */
+const KEYS=[[0,'#070a26','#2a1c5a','#0b0820','#7d86ff',.28,.38],[5,'#0d1338','#3a2a6a','#120c2a','#8a8cff',.3,.42],[6.5,'#3c50ac','#e89a7a','#4a3070','#ffc69a',.7,.48],[9,'#3a64d8','#cfc0f0','#7a68b8','#fff4e0',.9,.58],[16,'#3d68d8','#d6c4f2','#7a68b8','#fff0d8',.88,.58],[18.5,'#3a2f86','#e88a68','#5a3070','#ffb070',.7,.48],[20.2,'#141a4a','#7a4aa0','#1a1236','#9a8cff',.38,.45],[24,'#070a26','#2a1c5a','#0b0820','#7d86ff',.28,.38]];
+const cA=new THREE.Color(),cB=new THREE.Color();
+let nightF=0;
+function applyTime(h){let i=0;while(i<KEYS.length-2&&h>=KEYS[i+1][0])i++;const k0=KEYS[i],k1=KEYS[i+1],t=(h-k0[0])/(k1[0]-k0[0]);
+ const mix=(j,out)=>out.set(k0[j]).lerp(cB.set(k1[j]),t);
+ mix(1,skyU.top.value);mix(2,skyU.hor.value);mix(3,skyU.bot.value);mix(4,sun.color);
+ sun.intensity=lerp(k0[5],k1[5],t);hemi.intensity=lerp(k0[6],k1[6],t);
+ scene.fog.color.copy(skyU.hor.value).lerp(cA.set('#b9a8ef'),.35);
+ const day=h>=6&&h<19.5;const a=day?(h-6)/13.5*Math.PI:((h<6?h+24:h)-19.5)/10.5*Math.PI;
+ sun.position.set(Math.cos(a)*90,Math.max(25,Math.sin(a)*120),45);
+ nightF=clamp(h<6?1-(h-4.5)/1.5:h>18.5?(h-18.5)/1.5:0,0,1);if(h<4.5)nightF=1;
+ stars.material.opacity=nightF*.95;moon.material.opacity=.15+nightF*.85;auroraM.opacity=nightF*.13;
+ for(const m of WINM)m.emissiveIntensity=.25+nightF*1.1;
+ for(const o of NIGHT_MATS)o.m.emissiveIntensity=lerp(o.d,o.n,nightF);
+ cloudM.color.set(nightF>.5?'#6a5aa8':'#ffe9f6').lerp(cA.set(skyU.hor.value),.35);
+ if(bloom)bloom.strength=.4+nightF*.5}
+
+/* ================= NPCS ================= */
+const NPCS={
+ seren:{name:'Seren Ashveil',role:'Aetherian scholar · Astral Academy',look:{species:'Aetherian',body:'Slim',skin:'#e4dcff',hair:'Long flow',hairColor:'#eef0ff',eyes:'#8a4fd8',outfit:'celest',acc:'Halo circlet',makeup:'Soft glow',anim:'Relaxed'},
+  persona:'Calm, curious, quietly protective.',goal:'To learn why the Weave fractured, and whether the Unwritten can mend it.',values:'Truth, patience, courage',secret:'She once read the Weave for the Crown Assembly, and left when they asked her to edit it.',
+  sched:h=>!S.rel.seren.met?[0,9.5]:(h>=9&&h<12)?[3.5,-35.5]:(h>=6&&h<23)?[1.5,9.4]:null},
+ kai:{name:'Kai Moreno',role:'Owner · Café Aurora',look:{species:'Human',body:'Athletic',skin:'#b97a56',hair:'Short crop',hairColor:'#1b1420',eyes:'#5a3a22',outfit:'barista',acc:'None',makeup:'None',anim:'Energetic'},
+  persona:'Warm, practical, a little chaotic.',goal:'To open a second café on the Azure Coast.',values:'Hard work, loyalty, good coffee',secret:'The café is two bad months from closing.',
+  sched:h=>h>=6&&h<21?[35,3.8]:null},
+ lio:{name:'Lio Vance',role:'Student · Lumen Academy',look:{species:'Human',body:'Athletic',skin:'#f6c9a8',hair:'Spiked',hairColor:'#f2d27a',eyes:'#2f6fd6',outfit:'scholar',acc:'None',makeup:'None',anim:'Confident'},
+  persona:'Brilliant, proud, terrified of failing.',goal:'To top the Foundations exam and earn an Assembly scholarship.',values:'Excellence, recognition',secret:'His family\'s debts depend on that scholarship.',
+  sched:h=>h>=8&&h<13?[-4,-35.6]:h>=13&&h<18?[33.5,-6.5]:h>=18&&h<22?[-9.5,-1]:null},
+ mira:{name:'Mira Okoye',role:'Organizer · Lower Wards Kitchen',look:{species:'Human',body:'Curvy',skin:'#64402a',hair:'Twin buns',hairColor:'#1b1420',eyes:'#d9a53a',outfit:'kitchen',acc:'Gold earrings',makeup:'Soft glow',anim:'Energetic'},
+  persona:'Direct, generous, impatient with excuses.',goal:'To keep the Lower Wards fed until the caravans return.',values:'Community, fairness',secret:'She has been paying for deliveries with her own savings.',
+  sched:h=>h>=8&&h<19?[40,30.2]:null},
+ vasko:{name:'Vasko Drel',role:'Merchant · Meridian Guild',look:{species:'Human',body:'Broad',skin:'#e0a982',hair:'Short crop',hairColor:'#4a2c1d',eyes:'#2f9e63',outfit:'merchant',acc:'Gold earrings',makeup:'None',anim:'Confident'},
+  persona:'Charming, opportunistic, not quite a villain.',goal:'To get rich before the Guild notices his ledgers.',values:'Profit, survival',secret:'The Assembly\'s hidden levy is squeezing him too.',
+  sched:h=>h>=9&&h<20?[28.5,30.2]:null},
+ nova:{name:'Nova Sinclair',role:'Designer · Atelier Vesper',look:{species:'Human',body:'Slim',skin:'#93603d',hair:'Soft bob',hairColor:'#e0679a',eyes:'#8a4fd8',outfit:'luxe',acc:'Gold earrings',makeup:'Bold lip',anim:'Confident'},
+  persona:'Dramatic, sharp-eyed, secretly kind.',goal:'To dress the whole Crown Assembly in her designs.',values:'Beauty, ambition, authenticity',secret:'She started with nothing too, sewing in a Ward basement.',
+  sched:h=>h>=10&&h<20?[-35,3.8]:null}
+};
+const npcObj={};
+const markerM=TM('#fff1b0','#e8c46a',1.8);
+const marker=mesh(new THREE.OctahedronGeometry(.32,0),markerM,false);marker.scale.y=1.5;scene.add(marker);
+function buildNPCs(){for(const id in NPCS){const n=NPCS[id];const ch=makeChar(n.look);scene.add(ch);const lab=labelSprite('?',null);lab.position.y=2.35;lab.scale.set(2.6,.65,1);ch.add(lab);npcObj[id]={ch,lab,shown:null,spd:0}}}
+function refreshLabels(){for(const id in npcObj){const met=S.rel[id].met;if(npcObj[id].shown===met)continue;npcObj[id].shown=met;const o=npcObj[id];o.ch.remove(o.lab);o.lab.material.map.dispose();o.lab=labelSprite(met?NPCS[id].name.split(' ')[0]:'?',null);o.lab.position.y=2.35;o.lab.scale.set(2.6,.65,1);o.ch.add(o.lab)}}
+// citizens
+const CIT=[];const CITLINES=['Have you seen the new gardens above the Academy? They float higher every week.','The skyway has been sealed since the tremors. Nobody says why.','Café Aurora is hiring, I heard. Kai never stops working.','My cousin left for the Azure Coast. Says the sea glows at night.','They say the Unwritten make the Weave hum. Superstition, probably.','Grain prices are ridiculous this week.','The Assembly vote is next month. Not that anyone asks us.','Nova\'s new collection? I would sell a kidney. Figuratively.'];
+function buildCitizens(){seed=99;for(let i=0;i<14;i++){const look={species:rnd()<.2?'Aetherian':'Human',body:pick(BODIES),skin:rnd()<.2?'#e4dcff':pick(SKINS),hair:pick(HAIRS),hairColor:pick(HAIRC),eyes:pick(EYES),outfit:pick(['street','casual','sport','formal','luxe','beach','winter','royal','ranger']),acc:pick(ACCS),makeup:pick(MAKEUP),anim:pick(ANIMS)};
+ const ch=makeChar(look);const a=rnd()*Math.PI*2,r=10+rnd()*26;ch.position.set(Math.cos(a)*r,0,Math.sin(a)*r);scene.add(ch);CIT.push({ch,t:null,wait:rnd()*4,line:CITLINES[i%CITLINES.length],night:i%2===0})}}
+
+/* ================= STATE ================= */
+let S=null;
+function fresh(look,name){return{v:1,name,look,day:1,min:8*60,money:40,energy:90,hunger:75,rep:0,stage:0,main:0,
+ skills:Object.fromEntries(SK.map(k=>[k,0])),owned:[look.outfit],job:{hired:false,shifts:0,rank:0},edu:{enrolled:false,lessons:0,passed:false,failDay:0},
+ rel:Object.fromEntries(Object.keys(NPCS).map(k=>[k,{v:k==='lio'?-5:0,met:false,last:0,mem:[]}])),food:0,foodOut:null,flags:{},log:[],pos:[0,22],debt:0,run:0}}
+const lvl=x=>Math.floor(Math.sqrt(x/12));
+const hour=()=>S.min/60;
+const fmtT=()=>{const h=Math.floor(S.min/60),m=Math.floor(S.min%60);return`Day ${S.day} · ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`};
+function save(){try{localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}}
+function loadSave(){try{const d=JSON.parse(localStorage.getItem(SAVE));return d&&d.v===1?d:null}catch(e){return null}}
+hot&&hot.snapshot&&hot.snapshot(()=>({S,mode}));
+
+/* ================= AUDIO ================= */
+let AC=null,master=null,soundOn=true,musicT=0,chordI=0;
+function audioInit(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=soundOn?.5:0;master.connect(AC.destination);
+ const dl=AC.createDelay();dl.delayTime.value=.33;const fb=AC.createGain();fb.gain.value=.35;dl.connect(fb);fb.connect(dl);dl.connect(master);AC.dly=dl}catch(e){AC=null}}
+const CH=[[48,55,64,71],[45,52,60,67,71],[41,48,57,64],[43,50,59,62,66]];
+const f=m=>440*Math.pow(2,(m-69)/12);
+function tone(freq,t0,dur,type,vol,toDelay){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain(),lp=AC.createBiquadFilter();o.type=type;o.frequency.value=freq;lp.type='lowpass';lp.frequency.value=nightF>.5?900:1800;
+ g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+Math.min(.8,dur*.3));g.gain.exponentialRampToValueAtTime(.0001,t0+dur);o.connect(lp);lp.connect(g);g.connect(master);if(toDelay)g.connect(AC.dly);o.start(t0);o.stop(t0+dur+.05)}
+function musicTick(){if(!AC||!soundOn||AC.state!=='running')return;const now=AC.currentTime;if(now<musicT-.2)return;const t=Math.max(now,musicT);const c=CH[chordI%4];
+ c.forEach(n=>{tone(f(n),t,4.4,'sine',.045);tone(f(n)*1.004,t,4.4,'triangle',.02)});tone(f(c[0]-12),t,4.2,'sine',.07);
+ const arp=nightF>.5?[0,2,1,3]:[0,1,2,3,2,1,3,2];arp.forEach((k,i)=>tone(f(c[k%c.length]+12),t+i*(4/arp.length),.6,'triangle',.035,true));
+ musicT=t+4;chordI++}
+function chime(kind){if(!AC||!soundOn)return;const t=AC.currentTime;const seq=kind==='quest'?[72,76,79,84]:kind==='coin'?[84,88]:kind==='bad'?[60,56]:[79];seq.forEach((n,i)=>tone(f(n),t+i*.09,.9,'sine',.12,true))}
+function blip(){if(!AC||!soundOn)return;const b={Warm:62,Bright:70,Low:55}[S&&S.look.voice]||62;const t=AC.currentTime;for(let i=0;i<3;i++)tone(f(b+[0,4,7][i]),t+i*.06,.15,'sine',.05)}
+
+/* ================= UI HELPERS ================= */
+function toast(t,kind){const d=document.createElement('div');d.className='toast card';d.textContent=t;$('toasts').appendChild(d);if(kind)chime(kind);setTimeout(()=>d.remove(),4200);while($('toasts').children.length>4)$('toasts').firstChild.remove()}
+let panelOpen=false,panelLock=false,journalOpen=false;
+function panel(o){panelOpen=true;$('panel').classList.remove('hide');blip();
+ const ch=(o.ch||[]).concat(o.noClose?[]:[{t:o.closeT||'Leave',f:closePanel}]);
+ $('pbox').innerHTML=`<div class="who"><h3>${esc(o.title)}</h3>${o.role?`<span class="role">${esc(o.role)}</span>`:''}</div><div class="txt">${esc(o.text||'')}</div>${o.html||''}<div class="ch">${ch.map((c,i)=>`<button class="btn${c.gold?' gold':''}" data-i="${i}" ${c.ok===false?'disabled':''}>${esc(c.t)}${c.ok===false&&c.why?`<span class="why">— ${esc(c.why)}</span>`:''}</button>`).join('')}</div>`;
+ $('pbox').querySelectorAll('.ch .btn').forEach(b=>b.onclick=()=>{const c=ch[+b.dataset.i];if(c.ok===false)return;c.f()});
+ const first=$('pbox').querySelector('.ch .btn:not(:disabled)');first&&first.focus({preventScroll:true});
+ if(o.after)o.after()}
+function closePanel(){if(panelLock)return;panelOpen=false;$('panel').classList.add('hide');keys={};updateHUD()}
+function say(title,text,next){panel({title,text,ch:[{t:'Continue',f:next||closePanel,gold:1}],noClose:1})}
+function modal(html){$('mbox').innerHTML=html;$('modal').classList.remove('hide');$('mbox').querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$('modal').classList.add('hide'))}
+
+/* ================= SYSTEMS ================= */
+function gain(k,x){const o=lvl(S.skills[k]);S.skills[k]+=x;const n=lvl(S.skills[k]);if(n>o){toast(`${k} rose to level ${n}`,'quest');PATHS.forEach(p=>{if(!S.flags['path_'+p.n]&&pathOpen(p)){S.flags['path_'+p.n]=1;setTimeout(()=>toast(`New path glimpsed: ${p.n}`,'quest'),900)}})}}
+const pathOpen=p=>Object.entries(p.req).every(([k,v])=>lvl(S.skills[k])>=v);
+function money(d){S.money=Math.round(S.money+d);if(d>0)chime('coin')}
+function rel(id,d,mem){const r=S.rel[id];r.v=clamp(r.v+d,-100,100);if(mem){r.mem.push({d:S.day,t:mem});S.log.push({d:S.day,t:`${NPCS[id].name.split(' ')[0]}: ${mem}`})}
+ if(d)toast(`${NPCS[id].name.split(' ')[0]} ${d>0?'+':''}${d} · ${tier(id)}`);
+ if(id==='lio'&&r.v>=40&&!S.flags.lioAlly){S.flags.lioAlly=1;r.mem.push({d:S.day,t:'Rival turned ally.'});setTimeout(()=>toast('Lio is no longer your rival. He is your ally.','quest'),800)}}
+function tier(id){const v=S.rel[id].v;if(id==='lio'&&!S.flags.lioAlly&&v<40&&S.rel.lio.met&&v>-40)return v<10?'Rival':'Friendly rival';return v<=-40?'Enemy':v<=-10?'Rival':v<10?(S.rel[id].met?'Acquaintance':'Stranger'):v<30?'Friend':v<60?'Good friend':'Close friend'}
+function repCh(d,why){S.rep=clamp(S.rep+d,-100,100);toast(`Crown standing ${d>0?'+':''}${d}${why?' · '+why:''}`)}
+function pass(mins,{energy=0,hunger=0}={}){S.energy=clamp(S.energy-energy,0,100);S.min+=mins;S.hunger=clamp(S.hunger-mins*.045-hunger,0,100);while(S.min>=1440){S.min-=1440;S.day++}checkMain();updateHUD()}
+const needE=n=>S.energy>=n;
+const open=(a,b)=>hour()>=a&&hour()<b;
+const foodPrice=()=>({exploit:14,fair:6,expose:7,cooperate:8,walked:10}[S.foodOut]||9);
+function eat(cost,amt,where){if(S.money<cost)return toast('Not enough Aur.','bad');money(-cost);S.hunger=clamp(S.hunger+amt,0,100);pass(20);toast(`You eat at ${where}. Hunger +${amt}`)}
+function memo(t){S.log.push({d:S.day,t})}
+
+/* ---- main path ---- */
+const MAIN=[
+ {t:'Meet the stranger by the Crystal Fountain',tg:()=>'seren',done:s=>s.rel.seren.met},
+ {t:'Find a place to sleep at Halcyon Residences',tg:()=>'@home',done:s=>s.flags.rented},
+ {t:'Ask Kai for work at Café Aurora, then finish a shift',tg:()=>s_job(),done:s=>s.job.shifts>=1},
+ {t:'Save up 120 Aur',tg:()=>'@cafe',done:s=>s.money>=120},
+ {t:'Enroll at Lumen Academy',tg:()=>'@academy',done:s=>s.edu.enrolled},
+ {t:'Bread and Prices: resolve the Lower Wards food shortage',tg:()=>S.food===0?'mira':S.flags.ledger||S.flags.vaskoHint?'mira':'vasko',done:s=>!!s.foodOut},
+ {t:'Attend three lessons and pass the Foundations exam',tg:()=>'@academy',done:s=>s.edu.passed},
+ {t:'Grow close to Seren, then ask her to teach you to sense the Weave',tg:()=>'seren',done:s=>s.flags.weave}
+];
+const s_job=()=>S.job.hired?'@cafe':'kai';
+function checkMain(){let moved=false;while(S.main<MAIN.length&&MAIN[S.main].done(S)){toast(`Path complete: ${MAIN[S.main].t}`,'quest');S.main++;moved=true}
+ if(moved){if(S.main>=3&&S.stage<1)setTimeout(()=>stageUp(1),1400);if(S.main>=MAIN.length&&S.stage<2)setTimeout(()=>stageUp(2),1600);save()}}
+const STAGEP=['','The room is small, the wages are smaller, and The Crown does not slow down for anyone. But you have a door that locks and a reason to get up tomorrow.','The crystal answers you. Somewhere past the Skyway Gate, the sealed bridge to the Verdant Lands begins to hum. Your thread is still unwritten, and that is exactly why it matters.'];
+function stageUp(n){if(S.stage>=n)return;S.stage=n;memo(`A new chapter began: ${STAGES[n]}.`);save();
+ $('chN').textContent=`Chapter ${['I','II','III','IV','V','VI','VII'][n]}`;$('chT').textContent=STAGES[n];$('chP').textContent=STAGEP[n]||'';
+ const c=$('chap');c.classList.remove('hide');c.style.opacity=0;requestAnimationFrame(()=>c.style.opacity=1);chime('quest');
+ setTimeout(()=>{c.style.opacity=0;setTimeout(()=>c.classList.add('hide'),1000)},4200);
+ if(n>=2){gateBar.material.color.set('#ffe39a');gateBar.material.opacity=.55}}
+
+/* ================= LOCATIONS ================= */
+function academy(){
+ if(!open(8,18))return panel({title:'Lumen Academy',text:'The great doors are sealed with a soft gold light.\nOpen daily 08:00–18:00.'});
+ const e=S.edu,ch=[];
+ if(!e.enrolled)ch.push({t:'Enroll in Foundations of Aurelia — 60 Aur',ok:S.money>=60,why:'need 60 Aur',gold:1,f:()=>{money(-60);e.enrolled=true;memo('Enrolled at Lumen Academy.');checkMain();say('Lumen Academy','The registrar presses a glowing seal onto your wrist.\n"Foundations of Aurelia. Three lessons, then an exam. Good luck, Unwritten."',academy)}});
+ else{if(e.lessons<LESSONS.length)ch.push({t:`Attend lesson ${e.lessons+1}: ${LESSONS[e.lessons].t} (2h, −15 energy)`,ok:needE(15),why:'too tired',gold:1,f:lesson});
+  if(e.lessons>=3&&!e.passed)ch.push({t:'Sit the Foundations exam',ok:e.failDay!==S.day,why:'you can retake it tomorrow',gold:1,f:exam});
+  if(e.lessons>=1)ch.push({t:'Study in the library (2h, −10 energy)',ok:needE(10),why:'too tired',f:()=>{pass(120,{energy:10});gain('Intelligence',12);say('Library','Rows of floating books drift down to you when you think of a question. You read until the words blur.\nIntelligence +12',academy)}})}
+ panel({title:'Lumen Academy',role:e.passed?'Foundations Certificate holder':e.enrolled?`Enrolled · ${e.lessons}/4 lessons`:'Not enrolled',text:'Light pours through the violet dome. Students argue over equations that float in the air.',ch})}
+function lesson(){const L=LESSONS[S.edu.lessons];S.edu.lessons++;pass(120,{energy:15});gain('Intelligence',25);if(S.edu.lessons===2)gain('Magic',6);
+ say(`Lesson ${S.edu.lessons}: ${L.t}`,L.x+'\n\nIntelligence +25'+(S.edu.lessons===3?'\n\nYou can now sit the Foundations exam.':''),academy)}
+function exam(){let i=0,sc=0;const q=()=>{if(i>=EXAM.length)return done();const Q=EXAM[i];panel({title:`Foundations exam · ${i+1}/3`,text:Q.q,noClose:1,ch:Q.a.map((a,k)=>({t:a,f:()=>{if(k===Q.c)sc++;i++;q()}}))})};
+ const done=()=>{pass(90,{energy:10});if(sc>=2){S.edu.passed=true;gain('Intelligence',40);repCh(5,'certified');memo(`Passed the Foundations exam (${sc}/3).`);rel('seren',8,'Passed the Foundations exam.');checkMain();
+   say('Results',`${sc}/3. The seal on your wrist turns gold.\nYou hold a Foundations Certificate.${sc===3?' A perfect score.':''}\n\nLio is staring at his own results across the hall. He does not look happy.`,closePanel)}
+  else{S.edu.failDay=S.day;gain('Intelligence',8);memo('Failed the Foundations exam once.');say('Results',`${sc}/3. Not enough this time.\nThe proctor shrugs: "Most people fail once. Come back tomorrow." The lessons are in your journal if you want to review them.`,closePanel)}};
+ q()}
+function cafe(){
+ if(!open(7,21))return panel({title:'Café Aurora',text:'Chairs are stacked on tables. A sign says: Open 07:00–21:00.'});
+ const j=S.job,ch=[];
+ if(!j.hired)ch.push({t:'Ask Kai about work',ok:S.rel.kai.met||!!sched('kai'),why:'Kai is not here',f:()=>hire()});
+ else ch.push({t:`Work a shift as ${RANKS[j.rank]} (4h, −25 energy)`,ok:needE(25),why:'too tired to work',gold:1,f:shift});
+ ch.push({t:`Buy a meal — ${foodPrice()+2} Aur (hunger +45)`,ok:S.money>=foodPrice()+2,why:'not enough Aur',f:()=>{eat(foodPrice()+2,45,'Café Aurora');cafe()}});
+ ch.push({t:'Buy a Starlatte — 5 Aur (energy +15)',ok:S.money>=5,why:'not enough Aur',f:()=>{money(-5);S.energy=clamp(S.energy+15,0,100);pass(10);toast('Gold foam, cinnamon stars. Energy +15');cafe()}});
+ panel({title:'Café Aurora',role:j.hired?`${RANKS[j.rank]} · ${j.shifts} shifts worked`:'Kai is always hiring',text:'Warm light, the hiss of the steam wand, and a queue that never quite ends.',ch})}
+function hire(){S.job.hired=true;if(!S.rel.kai.met){S.rel.kai.met=true;refreshLabels()}rel('kai',5,'Hired you on your first day in The Crown.');memo('Got a job at Café Aurora.');say('Kai Moreno','"You\'re hired. Apron\'s on the hook. Four-hour shifts, pay plus tips. Don\'t mix up the Violet Bloom and the Azure Fizz — people get weird about that."',cafe)}
+const DRINKS=[{n:'Starlatte',c:'#e9c46a'},{n:'Violet Bloom',c:'#9b5de5'},{n:'Azure Fizz',c:'#3ec6e0'},{n:'Ember Tea',c:'#e76f51'}];
+function shift(){let i=0,sc=0,N=6,tm=null,left=0;const T=3.4;panelLock=true;
+ const next=()=>{clearInterval(tm);if(i>=N)return end();const want=Math.floor(Math.random()*4);left=T;
+  panel({title:`Shift at Café Aurora · ${i+1}/${N}`,role:`Served right: ${sc}`,text:'',noClose:1,html:`<div class="mg"><div class="order">Customer wants <span class="dot" style="background:${DRINKS[want].c}"></span><b>${DRINKS[want].n}</b></div><div class="bar"><i id="mgT" style="width:100%;background:var(--gold)"></i></div><div class="drinks">${DRINKS.map((d,k)=>`<button class="btn" data-k="${k}"><span class="dot" style="background:${d.c}"></span>${d.n}</button>`).join('')}</div></div>`,
+   after:()=>{$('pbox').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{if(+b.dataset.k===want){sc++;blip()}else chime('bad');i++;next()});
+    tm=setInterval(()=>{left-=.05;const el=$('mgT');if(el)el.style.width=clamp(left/T*100,0,100)+'%';if(left<=0){chime('bad');i++;next()}},50)}})};
+ const end=()=>{panelLock=false;const base=26+S.job.rank*14,tips=sc*4+Math.floor(lvl(S.skills.Social)*2);money(base+tips);pass(240,{energy:25,hunger:6});S.job.shifts++;
+  gain('Business',8+sc*2);gain('Social',6);rel('kai',sc>=5?3:1);memo(`Worked shift ${S.job.shifts} at Café Aurora (${sc}/${N} orders right).`);checkMain();
+  say('Shift complete',`You served ${sc} of ${N} customers correctly.\nWages ${base} Aur + tips ${tips} Aur.\nBusiness and Social improved.${sc<=2?'\n\nKai: "Rough one. Tomorrow\'s another queue."':''}`,closePanel)};
+ next()}
+function atelier(){
+ if(!open(10,20))return panel({title:'Atelier Vesper',text:'Mannequins pose in the dark window. Open 10:00–20:00.'});
+ const ch=Object.entries(OUTFITS).filter(([k,o])=>!o.npc).map(([k,o])=>{const own=S.owned.includes(k),wear=S.look.outfit===k;
+  return own?{t:`${wear?'Wearing':'Wear'}: ${o.n} · ${o.cat}`,ok:!wear,why:'',f:()=>{wearOutfit(k);atelier()}}:{t:`Buy ${o.n} · ${o.cat} — ${o.p} Aur`,ok:S.money>=o.p,why:'not enough Aur',f:()=>{money(-o.p);S.owned.push(k);wearOutfit(k);memo(`Bought the ${o.n} outfit.`);gain('Creativity',4);atelier()}}});
+ if(S.flags.apprentice)ch.unshift({t:`Take a design commission (3h, −20 energy) — about ${40+lvl(S.skills.Creativity)*12} Aur`,ok:needE(20),why:'too tired',gold:1,f:()=>{const pay=40+lvl(S.skills.Creativity)*12;pass(180,{energy:20});money(pay);gain('Creativity',14);gain('Business',8);rel('nova',2);say('Commission delivered',`An Assembly aide orders three of your sketches made up in sapphire silk.\nYou earn ${pay} Aur.`,atelier)}});
+ panel({title:'Atelier Vesper',role:'Clothing is cosmetic: it never changes your stats',text:'Light bends through violet glass. Every outfit here was designed in The Crown.',ch})}
+function wearOutfit(k){S.look.outfit=k;rebuildPlayer();save()}
+function home(){
+ const ch=[];
+ if(!S.flags.rented)ch.push({t:'Rent a capsule room — 20 Aur per night, paid when you sleep',gold:1,f:()=>{S.flags.rented=true;memo('Rented a capsule room at Halcyon Residences.');checkMain();say('Halcyon Residences','The concierge, a polite brass drone, hands you a key of light.\n"Room 7-14. Rent is collected each night you sleep here. Sweet dreams, resident."',home)}});
+ else{ch.push({t:'Sleep until morning',gold:1,f:sleep});
+  ch.push({t:'Nap for 2 hours (energy +25)',f:()=>{pass(120);S.energy=clamp(S.energy+25,0,100);toast('A short nap. Energy +25');home()}});
+  ch.push({t:'Open your wardrobe',f:wardrobe});
+  ch.push({t:'Save your life',f:()=>{save();toast('Saved.');}})}
+ ch.push({t:`Eat a packaged meal — ${foodPrice()} Aur (hunger +35)`,ok:S.money>=foodPrice(),why:'not enough Aur',f:()=>{eat(foodPrice(),35,'home');home()}});
+ panel({title:'Halcyon Residences',role:S.flags.rented?`Room 7-14${S.debt?` · owes ${S.debt} Aur`:''}`:'Capsule rooms available',text:S.flags.rented?'Your capsule room: a bed, a window full of towers, and a small shelf for things you have not earned yet.':'A tall residential tower humming with lit windows.',ch})}
+function wardrobe(){panel({title:'Wardrobe',role:'Outfits you own',text:'Choose what to wear.',ch:S.owned.map(k=>({t:`${S.look.outfit===k?'Wearing':'Wear'}: ${OUTFITS[k].n}`,ok:S.look.outfit!==k,f:()=>{wearOutfit(k);wardrobe()}})).concat([{t:'Back',f:home}])})}
+function sleep(){let rent=20,msg=[];const pay=Math.min(S.money,rent+S.debt);money(-pay);const owed=rent+S.debt-pay;
+ if(owed>0){S.debt=owed;msg.push(`You could not cover rent. You now owe ${S.debt} Aur.`);if(S.debt>=60){S.flags.rented=false;S.debt=0;msg.push('The concierge drone apologizes: your room has been released. You can rent again any time you can pay.');memo('Lost the room at Halcyon Residences over unpaid rent.')}}
+ else{S.debt=0;msg.push(`Rent paid: ${pay} Aur.`)}
+ advanceTo(7);S.energy=100;S.hunger=clamp(S.hunger-15,5,100);save();
+ say('Morning',`You sleep deeply. The city glitters outside the window.\n${msg.join('\n')}\nYour life was saved.`,closePanel)}
+function advanceTo(h){let mins=(h*60-S.min+1440)%1440;if(mins<60)mins+=1440;pass(mins)}
+function fountain(){
+ const ch=[{t:'Sketch the skyline (1h, −5 energy)',ok:needE(5),why:'too tired',f:()=>{pass(60,{energy:5});gain('Creativity',14);say('Crystal Fountain','You sketch towers, pods and the crystal\'s violet glow. It looks better than you expected.\nCreativity +14',fountain)}},
+  {t:'Rest on a bench (1h, energy +10)',f:()=>{pass(60);S.energy=clamp(S.energy+10,0,100);fountain()}}];
+ if(S.flags.weave)ch.splice(1,0,{t:'Meditate at the Weave crystal (1h, −5 energy)',ok:needE(5),why:'too tired',gold:1,f:()=>{pass(60,{energy:5});gain('Magic',16);say('The Weave','You breathe the way Seren taught you. Threads of light — choices, bonds, maybes — shiver around the crystal.\nOne of them reaches toward you.\nMagic +16',fountain)}});
+ if(hour()>=21||hour()<5)ch.push({t:'Sleep rough on a bench until morning',f:()=>{advanceTo(7);S.energy=60;S.hunger=clamp(S.hunger-15,5,100);gain('Survival',12);memo('Slept on a bench by the fountain.');save();say('Morning','You wake stiff and cold under a sky of fading stars. Not comfortable, but you made it through.\nEnergy restored to 60 · Survival +12',closePanel)}});
+ panel({title:'Crystal Fountain',role:'Heart of The Crown',text:'The great crystal turns slowly above the water. People say it is a splinter of the Weave itself.',ch})}
+function board(){const ch=[{t:'Read the job postings',f:()=>say('Notice board','• Café Aurora: hiring, no experience needed.\n• Atelier Vesper: design apprentices (Creativity and Business).\n• Crown research labs: Foundations Certificate required.\n• Meridian Guild caravan guards: Ashen Frontier experience required.\n• Astral Academy expedition scribes: Magic training required.\n\n(Careers beyond the café and atelier open in later development stages.)',board)}];
+ if(S.food>=1&&!S.foodOut)ch.push({t:S.flags.ledger?'Re-read the grain ledger':'Study the public grain ledger (1h)',gold:!S.flags.ledger,f:()=>{pass(60,{energy:3});if(lvl(S.skills.Intelligence)>=2||S.flags.ledger){if(!S.flags.ledger){S.flags.ledger=1;gain('Intelligence',10);memo('Found a hidden Assembly levy in the grain ledger.')}
+  say('Grain ledger','Line by line, it adds up: every grain caravan entering The Crown pays a "stability surcharge" that was never announced. It goes straight to an Assembly account.\nA margin note in tiny script: "Caravan delays: Verdant routes. Weave tremors?"\n\nYou can now expose the levy to Mira.',board)}
+  else say('Grain ledger','Columns of numbers swim in front of you. Something is off, but you cannot pin it down.\n(Needs Intelligence 2: try lessons at Lumen Academy.)',board)}});
+ panel({title:'Market notice board',text:'Postings flicker across a pane of violet glass.',ch})}
+function gate(){panel({title:'Skyway Gate',role:'To the Verdant Lands',text:S.stage>=2?'The barrier glows warm gold now, and the bridge beyond hums like a held note. The Verdant Lands are waiting.\n\n(The Verdant Lands are the next development stage of AFTERLIFE. Your story so far will carry over.)':'A shimmering barrier seals the bridge. A Crown warden says: "Closed since the tremors. Assembly orders."\n\n(Reach the chapter "The Awakening" to unseal it.)'})}
+
+/* ================= DIALOGUE ================= */
+function meet(id){const r=S.rel[id];let first=false;if(!r.met){r.met=true;first=true;gain('Social',6);refreshLabels()}if(r.last!==S.day){r.last=S.day;if(!first)gain('Social',3)}return first}
+function talk(id){const n=NPCS[id],r=S.rel[id];const P=(text,ch,role)=>panel({title:n.name,role:role||`${n.role} · ${tier(id)}`,text,ch});const once=k=>S.flags[k+S.day];const mark=k=>S.flags[k+S.day]=1;
+ const back=()=>talk(id);
+ if(id==='seren'){
+  if(meet(id))return P('"You arrived without a thread. I felt it the moment you stepped onto the plaza — like a missing note in a chord.\nI\'m Seren. The Crown has a word for people like you: Unwritten."',[
+   {t:'"What does Unwritten mean?"',f:()=>{rel('seren',5,'Asked what it means to be Unwritten.');say(n.name,'"Your future is not recorded anywhere — not in the Assembly ledgers, not in the old Weave-scrolls. Which frightens some people.\nFind a bed at Halcyon Residences tonight. Kai at Café Aurora hires anyone willing to work. Start there."',closePanel)}},
+   {t:'"Where do I even start?"',f:()=>{rel('seren',3,'Asked her where to start.');say(n.name,'"Practical. Good. Rent a capsule room at Halcyon Residences, south-west of here. Then Café Aurora, east: Kai is always hiring. Rent comes due every night."',closePanel)}},
+   {t:'"I don\'t need anyone\'s help."',f:()=>{rel('seren',-3,'Refused her help at first.');say(n.name,'"Perhaps not. But the rent at Halcyon Residences is due every night either way."',closePanel)}}]);
+  const ch=[{t:'Ask for guidance',f:()=>say(n.name,'"'+guidance()+'"',back)}];
+  if(!once('ts'))ch.push({t:'Tell her about your day',f:()=>{mark('ts');rel('seren',4,null);gain('Social',3);say(n.name,S.stage>=1?'"You are building something, even if it does not feel like it yet."':'"Every life here started with a first day. Yours just started louder."',back)}});
+  if(!S.flags.weave)ch.push({t:'Ask her to teach you to sense the Weave',ok:r.v>=25,why:`needs a closer bond (${Math.max(0,r.v)}/25)`,gold:r.v>=25,f:()=>{S.flags.weave=1;gain('Magic',20);rel('seren',6,'Taught you to sense the Weave.');checkMain();say(n.name,'She takes your hands and turns you toward the crystal.\n"Don\'t look at it. Listen past it."\nFor a moment you hear it — a thousand threads humming, and one silence shaped exactly like you.\n\nYou can now meditate at the Crystal Fountain.',closePanel)}});
+  if(r.v>=50&&!S.flags.serenSecret)ch.push({t:'Ask why she left the Assembly',f:()=>{S.flags.serenSecret=1;rel('seren',5,'Told you why she left the Assembly.');say(n.name,'"I read the Weave for them. Then one day they asked me to write in it instead. To decide whose futures mattered."\nShe looks away. "I said no. That is the whole story."',back)}});
+  let t='"You came back."';if(S.foodOut==='exploit')t='"You profited from hungry families. I won\'t pretend I didn\'t hear."';else if(S.foodOut&&S.foodOut!=='walked')t='"The Lower Wards are eating tonight. People are saying your name."';if(S.stage>=2)t='"The Skyway hums when you walk past it. The Weave knows you now."';
+  return P(t,ch)}
+ if(id==='kai'){
+  if(meet(id))return P('"New face! Café Aurora — best Starlatte this side of the Weave. You looking for a drink, or a job?"',[{t:'"A job, if you have one."',gold:1,f:hire},{t:'"Just looking around."',f:()=>{rel('kai',1,'Met you on your first day.');closePanel()}}]);
+  const ch=[];if(!S.job.hired)ch.push({t:'"About that job..."',gold:1,f:hire});
+  const j=S.job;if(j.rank===0&&j.hired)ch.push({t:'Ask for a promotion to Barista',ok:j.shifts>=3&&lvl(S.skills.Business)>=2,why:'needs 3 shifts and Business 2',f:()=>{j.rank=1;rel('kai',4,'Promoted you to Barista.');say(n.name,'"Barista. Official. Your pay goes up, your excuses go down."',back)}});
+  if(j.rank===1)ch.push({t:'Ask for a promotion to Shift lead',ok:j.shifts>=6&&S.edu.passed,why:'needs 6 shifts and a Foundations Certificate',f:()=>{j.rank=2;rel('kai',5,'Made you Shift lead.');say(n.name,'"Shift lead. You run the floor when I\'m not here. Don\'t burn it down."',back)}});
+  if(!once('kc'))ch.push({t:'"How\'s business?"',f:()=>{mark('kc');rel('kai',2);gain('Business',4);say(n.name,r.v>=30?'"Honestly? Tight. Two bad months and I\'m done. But you\'ve helped more than you know."':'"Busy! Busy is good. Busy pays rent."',back)}});
+  return P('"Back for more?"',ch)}
+ if(id==='lio'){
+  if(meet(id))return P('"Another hopeful for the Academy? Don\'t get comfortable. Foundations only crowns one top scorer a term — and it\'s going to be me."',[
+   {t:'"Then I\'ll beat you."',f:()=>{S.flags.rivalry=1;rel('lio',-5,'You declared a rivalry.');say(n.name,'He grins despite himself. "Good. I hate easy wins."',closePanel)}},
+   {t:'"We could study together."',f:()=>{rel('lio',8,'You offered to study together.');say(n.name,'"...Together." He looks thrown. "Maybe. Don\'t slow me down."',closePanel)}},
+   {t:'"Whatever."',f:()=>{rel('lio',0,'Shrugged him off.');closePanel()}}]);
+  const ch=[];
+  if(S.edu.passed&&!S.flags.lioExam)ch.push({t:'"How did your exam go?"',gold:1,f:()=>say(n.name,'"I failed. Me." His jaw is tight. "If I lose the scholarship, my family loses the house."',()=>panel({title:n.name,role:n.role,text:'What do you say?',noClose:1,ch:[
+   {t:'"Let me help you prepare for the retake."',f:()=>{S.flags.lioExam=1;rel('lio',22,'Helped him prepare for his retake.');gain('Intelligence',10);gain('Social',6);say(n.name,'You spend the evening drilling him on factions and the Weave.\nAt the end he says, quietly: "Thanks. I mean it."',closePanel)}},
+   {t:'"Guess the top spot is mine."',f:()=>{S.flags.lioExam=1;rel('lio',-18,'Gloated after the exam.');say(n.name,'"Enjoy it." He walks away without looking back.',closePanel)}}]}))});
+  if(!once('lc'))ch.push({t:S.flags.lioAlly?'"Want to grab a Starlatte?"':'"Talk shop?"',f:()=>{mark('lc');rel('lio',3);gain('Intelligence',3);say(n.name,S.flags.lioAlly?'"Only if you\'re paying. Kidding. Mostly."':'"The Meridian Guild controls the trade routes, the Assembly controls the Guild — or thinks it does. Write that down."',back)}});
+  return P(S.flags.lioAlly?'"There\'s my favorite former nemesis."':r.v<-30?'"What do you want?"':'"Oh. It\'s you."',ch)}
+ if(id==='mira'){
+  meet(id);const ch=[];
+  if(S.food===0)return P('"You\'re new, so you haven\'t heard: the Lower Wards are short on grain. Vasko sits on crates while families queue for hours."',[
+   {t:'"How can I help?"',gold:1,f:()=>{S.food=1;rel('mira',5,'Offered to help the Lower Wards.');memo('Took on "Bread and Prices".');say(n.name,'"Find out why grain costs three times what it did. Talk to Vasko. Read the public ledger on the notice board if you can make sense of it. Then come back to me."',closePanel)}},
+   {t:'"Not my problem."',f:()=>{rel('mira',-5,'Said the shortage was not your problem.');closePanel()}}]);
+  if(!S.foodOut){
+   ch.push({t:'Donate 50 Aur toward a delivery',ok:S.money>=50,why:'need 50 Aur',f:()=>finishFood('cooperate')});
+   if(S.flags.ledger)ch.push({t:'Expose the hidden Assembly levy',gold:1,f:()=>finishFood('expose')});
+   ch.push({t:'"I\'m walking away from this."',f:()=>finishFood('walked')});
+   return P(S.flags.vaskoHint||S.flags.ledger?'"You found something. I can see it on your face."':'"Any luck with Vasko?"',ch)}
+  if(!once('mc'))ch.push({t:'Help in the kitchen for an hour (−10 energy)',ok:needE(10),why:'too tired',f:()=>{mark('mc');pass(60,{energy:10});rel('mira',4);gain('Social',5);gain('Survival',4);S.hunger=clamp(S.hunger+20,0,100);say(n.name,'You chop, stir and serve. Mira feeds you too, of course. Hunger +20',back)}});
+  const t={cooperate:'"Your fifty Aur fed a whole street. I won\'t forget that."',expose:'"The Assembly suspended the levy. Grain is flowing. You did that."',fair:'"Vasko\'s selling at a fair price now. I don\'t know what you said, but thank you."',exploit:'"I know what you did with Vasko\'s grain. Don\'t expect a seat at my table."',walked:'"We managed. No thanks to you."'}[S.foodOut];
+  return P(t,ch)}
+ if(id==='vasko'){
+  if(meet(id)){rel('vasko',2,'Met you at Market Row.')}
+  const ch=[{t:`Buy food — ${foodPrice()} Aur (hunger +40)`,ok:S.money>=foodPrice(),why:'not enough Aur',f:()=>{eat(foodPrice(),40,"Vasko's stall");talk('vasko')}}];
+  if(S.food>=1&&!S.foodOut){
+   ch.unshift({t:'"Why are grain prices so high?"',f:()=>{if(lvl(S.skills.Social)>=2){S.flags.vaskoHint=1;rel('vasko',3,'Got him talking about the levy.');say(n.name,'He lowers his voice. "Between us? The Assembly slapped a quiet levy on every caravan. I pass it on. What else can I do?"\n\nMaybe the public ledger at the notice board shows it.',back)}else say(n.name,'"Supply and demand, friend! Supply and demand." He winks. He is not going to tell a stranger more than that.\n(Needs Social 2.)',back)}},
+    {t:'"Deal — I\'ll resell to the Wards at your price."',f:()=>finishFood('exploit')},
+    {t:'"Sell to the Wards at a fair price."',ok:lvl(S.skills.Social)>=2||lvl(S.skills.Business)>=2||!!S.flags.ledger,why:'needs Social 2, Business 2 or proof from the ledger',gold:1,f:()=>finishFood('fair')});
+   return P('"Opportunity, friend! Buy my crates at 8, sell them to the Wards at 25. Everyone eats, we both get rich."',ch)}
+  return P(S.foodOut==='exploit'?'"My favorite business partner!"':S.foodOut==='expose'?'"You got the levy suspended. I should hate you. My margins thank you."':'"Fresh grain, fresh spice, fresh opportunity!"',ch)}
+ if(id==='nova'){
+  if(meet(id))return P('"Darling, that silhouette has potential. Atelier Vesper dresses futures, not just people. Come in when you can afford to be seen."',[{t:'"I\'ll be back."',f:()=>{rel('nova',2,'Met you outside the atelier.');closePanel()}}]);
+  const ch=[];
+  if(!S.flags.apprentice)ch.push({t:'Ask for an apprenticeship',ok:lvl(S.skills.Creativity)>=3&&lvl(S.skills.Business)>=2,why:'needs Creativity 3 and Business 2',gold:1,f:()=>{S.flags.apprentice=1;rel('nova',8,'Took you on as an apprentice.');memo('Became an apprentice designer at Atelier Vesper.');say(n.name,'"Creativity without business is a hobby. Business without creativity is a spreadsheet. You have both."\nYou can now take paid design commissions inside the atelier.',back)}});
+  if(!once('nc'))ch.push({t:'"What do you think of my look?"',f:()=>{mark('nc');rel('nova',2);gain('Creativity',4);const o=OUTFITS[S.look.outfit];say(n.name,o.p>=200?`"${o.n}. Bold. I approve."`:'"Clean. Honest. Not finished yet — but neither are you."',back)}});
+  if(r.v>=30&&!S.flags.novaSecret)ch.push({t:'"How did you start out?"',f:()=>{S.flags.novaSecret=1;rel('nova',4,'Told you she started in a Ward basement.');say(n.name,'"In a basement in the Lower Wards, with one needle and a lot of spite. Don\'t tell anyone."',back)}});
+  return P('"Back for inspiration?"',ch)}
+}
+function finishFood(k){S.foodOut=k;const R={
+ cooperate:()=>{money(-50);repCh(12,'fed the Wards');rel('mira',20,'You paid for a grain delivery out of your own pocket.');rel('seren',6,'Helped feed the Lower Wards.');return'You hand over 50 Aur. By evening, a delivery cart rolls into the Lower Wards to applause.'},
+ expose:()=>{repCh(18,'exposed the levy');rel('mira',16,'You exposed the hidden Assembly levy.');rel('vasko',4,'Got the levy that squeezed him suspended.');rel('seren',8,'Exposed the hidden levy.');S.flags.assemblyWatching=1;gain('Social',8);return'Mira reads the ledger out loud in Market Row. By night the levy is "temporarily suspended".\nSomewhere in the Assembly, someone has written down your name.'},
+ fair:()=>{repCh(10,'fair deal');rel('mira',12,'Got Vasko to sell at a fair price.');rel('vasko',2,'Negotiated a fair price with you.');rel('seren',5,'Got the Wards a fair price.');gain('Business',12);gain('Social',6);return'Vasko sighs theatrically, then agrees: fair price for the Lower Wards, as long as nobody tells the Guild he blinked.'},
+ exploit:()=>{money(110);repCh(-15,'profited from hunger');rel('mira',-25,'You profited from the Wards\' hunger.');rel('vasko',12,'Became his business partner.');rel('seren',-10,'Profited from the shortage.');gain('Business',15);return'You resell Vasko\'s grain at his price and pocket 110 Aur. It feels like winning until you see the queue.'},
+ walked:()=>{rel('mira',-6,'Walked away from the shortage.');return'You decide this one is not yours to carry. Life in The Crown goes on.'}}[k]();
+ memo(`Bread and Prices resolved: ${k}.`);checkMain();save();say('Bread and Prices',R+`\n\nFood prices in The Crown are now ${foodPrice()} Aur.`,closePanel)}
+function guidance(){if(S.main>=MAIN.length)return'You have done what you came here to do — for now. The Skyway Gate is open to you.';
+ return{0:'',1:'Halcyon Residences is to the south-west. Rent a room before night falls.',2:'Café Aurora, to the east. Kai hires anyone willing to work.',3:'Work, save, and eat when you need to. 120 Aur gives you room to breathe.',4:'Lumen Academy, north. Knowledge opens doors that money cannot.',5:'Mira at Market Row needs help. Listen to everyone, including Vasko. Read the ledger on the notice board if you can.',6:'Attend the lessons. Then sit the exam. If you fail, try again tomorrow.',7:'Stay a while. Talk to me. When you are ready, I will show you the Weave.'}[S.main]}
+
+/* ================= PLAYER & INPUT ================= */
+let player=null,mode='title',keys={},yaw=0,pitch=.38,dist=7.5,vel=new THREE.Vector3(),onGround=true,face=0,camT=0;
+const ppos=new THREE.Vector3(0,0,22);
+function rebuildPlayer(){if(player){scene.remove(player);disposeTree(player)}player=makeChar(S.look);scene.add(player);player.position.copy(ppos)}
+const SPOTS=[
+ {id:'academy',p:[0,-37],r:3.4,l:'Enter Lumen Academy',f:academy},
+ {id:'cafe',p:[36.3,0],r:3.4,l:'Enter Café Aurora',f:cafe},
+ {id:'atelier',p:[-36.3,0],r:3.4,l:'Enter Atelier Vesper',f:atelier},
+ {id:'home',p:[-34,27.3],r:3.4,l:'Enter Halcyon Residences',f:home},
+ {id:'board',p:[34.2,29.6],r:2.4,l:'Read the notice board',f:board},
+ {id:'gate',p:[0,61],r:5,l:'Approach the Skyway Gate',f:gate},
+ {id:'fountain',p:[0,0],r:9,rin:5,l:'Crystal Fountain',f:fountain}];
+let near=null;
+function findNear(){let best=null,bd=1e9;const px=ppos.x,pz=ppos.z;
+ for(const id in npcObj){const o=npcObj[id];if(!o.ch.visible)continue;const d=Math.hypot(o.ch.position.x-px,o.ch.position.z-pz);if(d<2.8&&d<bd){bd=d;best={l:`Talk to ${S.rel[id].met?NPCS[id].name:'the stranger'}`,f:()=>talk(id),npc:id}}}
+ if(!best)for(const s of SPOTS){const d=Math.hypot(s.p[0]-px,s.p[1]-pz);if(d<s.r&&(!s.rin||d>s.rin)&&d<bd){bd=d;best=s}}
+ if(!best)for(const c of CIT){if(!c.ch.visible)continue;const d=Math.hypot(c.ch.position.x-px,c.ch.position.z-pz);if(d<2.2){best={l:'Talk to a citizen',f:()=>{gain('Social',1);panel({title:'Citizen of The Crown',text:`"${c.line}"`})}};break}}
+ near=best;const pr=$('prompt');if(best&&!panelOpen&&!journalOpen){pr.innerHTML=`<kbd>E</kbd>${esc(best.l)}`;pr.classList.remove('hide')}else pr.classList.add('hide')}
+function interact(){if(mode!=='play'||panelOpen||journalOpen)return;if(near){audioInit();near.f()}}
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();
+ if(k==='escape'){if(!$('modal').classList.contains('hide'))return $('modal').classList.add('hide');if(journalOpen)return toggleJournal();if(panelOpen)return closePanel()}
+ if(mode!=='play')return;if(panelOpen){return}
+ if(k==='j')return toggleJournal();if(journalOpen)return;
+ if(k==='e'||k==='enter'){e.preventDefault();return interact()}
+ keys[k]=true;if(k===' '){e.preventDefault()}});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
+addEventListener('blur',()=>keys={});
+// camera drag
+let drag=null;
+cv.addEventListener('pointerdown',e=>{audioInit();drag={id:e.pointerId,x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;
+ if(mode==='creator'){cRot+=dx*.01;return}yaw-=dx*.006;pitch=clamp(pitch+dy*.004,.05,1.15)});
+cv.addEventListener('pointerup',()=>drag=null);cv.addEventListener('pointercancel',()=>drag=null);
+cv.addEventListener('wheel',e=>{dist=clamp(dist+e.deltaY*.01,3,14)},{passive:true});
+// touch joystick
+const isTouch=matchMedia('(pointer:coarse)').matches;let joy={x:0,y:0,id:null};
+if(isTouch){$('joy').classList.remove('hide');$('tbtns').classList.remove('hide');$('help').classList.add('hide');
+ const J=$('joy');const upd=e=>{const r=J.getBoundingClientRect();let x=(e.clientX-r.left-65)/55,y=(e.clientY-r.top-65)/55;const m=Math.hypot(x,y);if(m>1){x/=m;y/=m}joy.x=x;joy.y=y;J.firstChild.style.transform=`translate(${x*40}px,${y*40}px)`};
+ J.addEventListener('pointerdown',e=>{joy.id=e.pointerId;J.setPointerCapture(e.pointerId);upd(e)});J.addEventListener('pointermove',e=>{if(e.pointerId===joy.id)upd(e)});
+ const rel_=()=>{joy={x:0,y:0,id:null};J.firstChild.style.transform=''};J.addEventListener('pointerup',rel_);J.addEventListener('pointercancel',rel_);
+ $('tbE').onclick=interact;$('tbJ').onpointerdown=()=>keys[' ']=true;$('tbJ').onpointerup=()=>keys[' ']=false;$('tbR').onclick=()=>{keys.shift=!keys.shift;$('tbR').classList.toggle('gold',!!keys.shift)}}
+
+function collide(p,r){for(const b of COLL){const cx=clamp(p.x,b.x0,b.x1),cz=clamp(p.z,b.z0,b.z1);const dx=p.x-cx,dz=p.z-cz,d=Math.hypot(dx,dz);if(d<r){if(d>1e-4){p.x=cx+dx/d*r;p.z=cz+dz/d*r}else{const o=[p.x-b.x0,b.x1-p.x,p.z-b.z0,b.z1-p.z],m=Math.min(...o);if(m===o[0])p.x=b.x0-r;else if(m===o[1])p.x=b.x1+r;else if(m===o[2])p.z=b.z0-r;else p.z=b.z1+r}}}
+ for(const c of CIRC){const dx=p.x-c.x,dz=p.z-c.z,d=Math.hypot(dx,dz),m=c.r+r;if(d<m&&d>1e-4){p.x=c.x+dx/d*m;p.z=c.z+dz/d*m}}
+ const R=Math.hypot(p.x,p.z),lim=p.z>58&&Math.abs(p.x)<5?66.5:70;if(R>lim){p.x*=lim/R;p.z*=lim/R}}
+let lastSec=0,hungerWarn=0;
+function updatePlayer(dt){let ix=0,iz=0;if(keys.w||keys.arrowup)iz-=1;if(keys.s||keys.arrowdown)iz+=1;if(keys.a||keys.arrowleft)ix-=1;if(keys.d||keys.arrowright)ix+=1;ix+=joy.x;iz+=joy.y;
+ const m=Math.min(1,Math.hypot(ix,iz));const run=!!keys.shift&&S.energy>3;let spd=0;
+ if(m>.1){spd=(run?7.6:4.3)*m;const fx=Math.sin(yaw),fz=Math.cos(yaw);let mx=fx*-iz-fz*ix,mz=fz*-iz+fx*ix;const ml=Math.hypot(mx,mz)||1;const tx=mx/ml*spd,tz=mz/ml*spd;vel.x=lerp(vel.x,tx,clamp(dt*12,0,1));vel.z=lerp(vel.z,tz,clamp(dt*12,0,1));
+  const tf=Math.atan2(vel.x,vel.z);let d=tf-face;d=Math.atan2(Math.sin(d),Math.cos(d));face+=d*clamp(dt*12,0,1);
+  if(run){S.energy=clamp(S.energy-dt*.35,0,100);S.run+=dt;if(S.run>8){S.run=0;gain('Physical',2)}}}
+ else{vel.x=lerp(vel.x,0,clamp(dt*10,0,1));vel.z=lerp(vel.z,0,clamp(dt*10,0,1))}
+ if(keys[' ']&&onGround){vel.y=6.2;onGround=false}
+ vel.y-=18*dt;ppos.addScaledVector(vel,dt);if(ppos.y<=0){ppos.y=0;vel.y=0;onGround=true}
+ collide(ppos,.45);player.position.copy(ppos);player.rotation.y=face;animChar(player,Math.hypot(vel.x,vel.z),dt)}
+function tickTime(dt){const gm=dt*2;S.min+=gm;S.hunger=clamp(S.hunger-gm*.045,0,100);S.energy=clamp(S.energy-gm*(S.hunger<=0?.06:.012)-(hour()>=1&&hour()<5?gm*.03:0),0,100);
+ if(S.min>=1440){S.min-=1440;S.day++}
+ if(S.hunger<=0&&T-hungerWarn>30){hungerWarn=T;toast('You are starving. Eat something: energy is draining fast.','bad')}
+ if(S.energy<=0)collapse()}
+function collapse(){const fee=Math.min(S.money,15);money(-fee);advanceTo(8);S.energy=55;S.hunger=Math.max(S.hunger,30);ppos.set(S.flags.rented?-34:0,0,S.flags.rented?25:12);memo('Collapsed from exhaustion.');gain('Survival',6);save();
+ say('You collapsed','The plaza tilts and goes dark.\nYou wake in a Crown care station. A medic drone charges a small fee and gives you a stern lecture about sleep and food.\n−'+fee+' Aur · Energy 55\nIt is a setback, not an ending.',closePanel)}
+
+/* ================= NPC UPDATE ================= */
+const tmpV=new THREE.Vector3();
+function sched(id){return NPCS[id].sched(hour())}
+function updateNPCs(dt){if(!S)return;for(const id in npcObj){const o=npcObj[id],ch=o.ch,tg=sched(id);
+  if(!tg){ch.visible=false;continue}
+  if(!ch.visible){ch.visible=true;ch.position.set(tg[0],0,tg[1])}
+  const dx=tg[0]-ch.position.x,dz=tg[1]-ch.position.z,d=Math.hypot(dx,dz);let spd=0;
+  if(d>.3&&!(panelOpen&&near&&near.npc===id)){spd=Math.min(2.2,d*2);ch.position.x+=dx/d*spd*dt;ch.position.z+=dz/d*spd*dt;collideNPC(ch.position);ch.rotation.y=Math.atan2(dx,dz)}
+  else{const pd=Math.hypot(ppos.x-ch.position.x,ppos.z-ch.position.z);if(pd<5){const a=Math.atan2(ppos.x-ch.position.x,ppos.z-ch.position.z);let df=a-ch.rotation.y;df=Math.atan2(Math.sin(df),Math.cos(df));ch.rotation.y+=df*clamp(dt*5,0,1)}}
+  animChar(ch,spd,dt)}
+ const nightHide=hour()>=22||hour()<6;
+ for(const c of CIT){c.ch.visible=!(nightHide&&c.night);if(!c.ch.visible)continue;
+  if(!c.t||c.wait>0){c.wait-=dt;if(c.wait<=0||!c.t){const a=Math.random()*Math.PI*2,r=9+Math.random()*27;c.t=[Math.cos(a)*r,Math.sin(a)*r];if(c.wait<=0)c.wait=0}animChar(c.ch,0,dt);if(c.wait>0)continue}
+  const dx=c.t[0]-c.ch.position.x,dz=c.t[1]-c.ch.position.z,d=Math.hypot(dx,dz);
+  if(d<.4){c.wait=2+Math.random()*6;c.t=null;animChar(c.ch,0,dt);continue}
+  c.ch.position.x+=dx/d*1.5*dt;c.ch.position.z+=dz/d*1.5*dt;collideNPC(c.ch.position);c.ch.rotation.y=Math.atan2(dx,dz);animChar(c.ch,1.5,dt)}}
+function collideNPC(p){for(const c of CIRC){const dx=p.x-c.x,dz=p.z-c.z,d=Math.hypot(dx,dz),m=c.r+.4;if(d<m&&d>1e-4){p.x=c.x+dx/d*m;p.z=c.z+dz/d*m}}}
+
+/* ================= HUD & JOURNAL ================= */
+function updateHUD(){if(!S)return;$('hName').textContent=S.name;$('hStage').textContent=`Chapter: ${STAGES[S.stage]} · Standing ${S.rep>0?'+':''}${S.rep}`;$('hTime').textContent=fmtT();$('hMoney').textContent=`${S.money} Aur${S.debt?` (owes ${S.debt})`:''}`;
+ $('bEn').style.width=S.energy+'%';$('bHu').style.width=S.hunger+'%';$('hEn').textContent=Math.round(S.energy);$('hHu').textContent=Math.round(S.hunger);
+ $('hObj').textContent=S.main<MAIN.length?MAIN[S.main].t:'Free roam: build the life you want. The Skyway Gate is open to you.'}
+const JT=['Path','Skills','People','Memories','Life'];let jtab=0;
+function toggleJournal(){journalOpen=!journalOpen;$('journal').classList.toggle('hide',!journalOpen);keys={};if(journalOpen)drawJournal()}
+$('journal').addEventListener('click',e=>{if(e.target.id==='journal')toggleJournal()});
+function drawJournal(){$('jtabs').innerHTML=JT.map((t,i)=>`<button class="${i===jtab?'on':''}" data-t="${i}">${t}</button>`).join('')+`<button data-x="1" style="margin-left:auto">Close</button>`;
+ $('jtabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.dataset.x)return toggleJournal();jtab=+b.dataset.t;drawJournal()});
+ let h='';
+ if(jtab===0){h+='<h4>Main path · The Unwritten</h4>'+MAIN.map((q,i)=>`<div class="qrow ${i<S.main?'done':''}"><span class="m">${i<S.main?'✓':i===S.main?'◆':'·'}</span><span>${i<=S.main?esc(q.t):'Not yet revealed'}</span></div>`).join('');
+  h+='<h4>Side story · Bread and Prices</h4>'+`<div class="qrow ${S.foodOut?'done':''}"><span class="m">${S.foodOut?'✓':S.food?'◆':'·'}</span><span>${S.foodOut?`Resolved: ${({cooperate:'you paid for a delivery',expose:'you exposed the hidden levy',fair:'you negotiated a fair price',exploit:'you profited from the shortage',walked:'you walked away'})[S.foodOut]}.`:S.food?'Find out why grain is so expensive. Leads: Vasko at Market Row'+(S.flags.vaskoHint?' (he hinted at an Assembly levy)':'')+'; the public ledger on the notice board'+(S.flags.ledger?' (levy found)':' (needs Intelligence 2)')+'.':'Talk to Mira at Market Row.'}</span></div>`;
+  h+='<h4>Emerging paths (skill combinations)</h4>'+PATHS.map(p=>`<div class="qrow ${pathOpen(p)?'':'done'}"><span class="m">${pathOpen(p)?'◆':'·'}</span><span><b>${p.n}</b> — ${Object.entries(p.req).map(([k,v])=>`${k} ${lvl(S.skills[k])}/${v}`).join(', ')}. ${esc(p.d)}</span></div>`).join('')}
+ if(jtab===1){h+='<h4>Skills grow through what you do</h4>'+SK.map(k=>{const l=lvl(S.skills[k]),a=12*l*l,b=12*(l+1)*(l+1);return`<div class="sk"><span>${k}</span><div class="bar"><i style="width:${(S.skills[k]-a)/(b-a)*100}%;background:${SKC[k]}"></i></div><span>Lv ${l}</span></div>`}).join('');
+  h+='<h4>How to grow</h4><div class="mem">Intelligence: lessons, library, the grain ledger · Creativity: sketching at the fountain, fashion, commissions · Physical: running · Social: conversations, café shifts · Business: café shifts, deals · Survival: hard nights and setbacks · Magic: the Weave, with Seren.</div>';
+  h+=`<h4>Career & education</h4><div class="mem">Café Aurora: ${S.job.hired?`${RANKS[S.job.rank]}, ${S.job.shifts} shifts`:'not hired'}<br>Lumen Academy: ${S.edu.passed?'Foundations Certificate':S.edu.enrolled?`enrolled, ${S.edu.lessons}/4 lessons`:'not enrolled'}${S.flags.apprentice?'<br>Atelier Vesper: apprentice designer':''}</div>`;
+  if(S.edu.lessons)h+='<h4>Lesson notes</h4>'+LESSONS.slice(0,S.edu.lessons).map(l=>`<div class="mem"><b>${esc(l.t)}.</b> ${esc(l.x)}</div>`).join('')}
+ if(jtab===2){h+=Object.keys(NPCS).map(id=>{const n=NPCS[id],r=S.rel[id];if(!r.met)return`<div class="npc"><div class="top"><b>Someone you haven't met</b></div></div>`;
+  return`<div class="npc"><div class="top"><b>${esc(n.name)}</b><small>${esc(n.role)}</small></div><div class="sk" style="grid-template-columns:110px minmax(0,1fr) 60px"><span>${tier(id)}</span><div class="bar"><i style="width:${(r.v+100)/2}%;background:${r.v>=0?'#e8c46a':'#e76f51'}"></i></div><span>${r.v>0?'+':''}${r.v}</span></div>
+  <div class="mem"><b>Personality:</b> ${esc(n.persona)} <b>Values:</b> ${esc(n.values)}</div><div class="mem"><b>Goal:</b> ${esc(n.goal)}</div><div class="mem"><b>Secret:</b> ${r.v>=50?esc(n.secret):'Grow closer to learn more.'}</div>
+  ${r.mem.length?'<div class="mem" style="margin-top:6px"><b>Remembers:</b></div>'+r.mem.slice(-5).map(m=>`<div class="mem">Day ${m.d} · ${esc(m.t)}</div>`).join(''):''}</div>`}).join('')}
+ if(jtab===3){h+='<h4>Your story so far</h4>'+(S.log.length?S.log.slice().reverse().map(m=>`<div class="mem">Day ${m.d} · ${esc(m.t)}</div>`).join(''):'<div class="mem">Nothing yet. Everything is still ahead of you.</div>')}
+ if(jtab===4){h+=`<h4>Life stages</h4><div class="stg">${STAGES.map((s,i)=>`<span class="${i===S.stage?'now':i<S.stage?'past':''}">${s}</span>`).join('')}</div>`;
+  h+=`<div class="mem">${esc(S.name)} · ${esc(S.look.species)} · Day ${S.day}<br>Money ${S.money} Aur · Crown standing ${S.rep} · Outfits owned ${S.owned.length}<br>Home: ${S.flags.rented?'capsule room, Halcyon Residences':'none yet'}</div>`;
+  h+='<h4>Settings</h4><div class="opts"><button class="btn" id="jSave">Save now</button><button class="btn" id="jEdit">Change appearance</button></div>'}
+ $('jbody').innerHTML=h;if($('jSave'))$('jSave').onclick=()=>{save();toast('Saved.')};if($('jEdit'))$('jEdit').onclick=()=>{toggleJournal();openCreator(true)}}
+
+/* ================= CREATOR ================= */
+const cscene=new THREE.Scene();cscene.background=new THREE.Color('#1a1240');cscene.fog=new THREE.Fog('#1a1240',8,30);
+const ccam=new THREE.PerspectiveCamera(34,1,.1,100);
+cscene.add(new THREE.HemisphereLight('#f0e8ff','#3a2a70',.5));{const k=new THREE.DirectionalLight('#fff3e0',.75);k.position.set(3,5,4);cscene.add(k);const r=new THREE.DirectionalLight('#9fb4ff',.55);r.position.set(-4,3,-3);cscene.add(r)}
+{const ped=mesh(new THREE.CylinderGeometry(1.1,1.25,.25,40),SM('#4a3a8a',{roughness:.4}),false);ped.position.y=-.125;cscene.add(ped);const ring=mesh(new THREE.TorusGeometry(1.15,.04,8,60),TM('#fff1c4','#e8c46a',1.2),false);ring.rotation.x=Math.PI/2;cscene.add(ring);
+ const bg=mesh(new THREE.SphereGeometry(20,24,16),new THREE.MeshBasicMaterial({color:'#2a1c60',side:THREE.BackSide}),false);cscene.add(bg);
+ for(let i=0;i<24;i++){const s=mesh(new THREE.OctahedronGeometry(.025+rnd()*.04,0),TM('#b48cff','#8b6cff',.8),false);s.position.set((rnd()-.5)*9,rnd()*4,-3-rnd()*5);cscene.add(s)}}
+let cChar=null,cRot=0,editing=false;
+let CL={name:'',species:'Human',body:'Athletic',skin:SKINS[2],hair:'Long flow',hairColor:HAIRC[1],eyes:EYES[3],outfit:'street',acc:'None',makeup:'Soft glow',voice:'Warm',anim:'Confident'};
+function cBuild(){if(cChar){cscene.remove(cChar);disposeTree(cChar)}cChar=makeChar(CL);cscene.add(cChar)}
+function cFields(){const sw=(k,arr)=>`<div class="opts">${arr.map(c=>`<button class="sw${CL[k]===c?' on':''}" style="background:${c}" data-k="${k}" data-v="${c}" aria-label="${k} ${c}"></button>`).join('')}</div>`;
+ const op=(k,arr)=>`<div class="opts">${arr.map(c=>`<button class="opt${CL[k]===c?' on':''}" data-k="${k}" data-v="${esc(c)}">${esc(c)}</button>`).join('')}</div>`;
+ const F=(l,b)=>`<div class="field"><label>${l}</label>${b}</div>`;
+ const outs=editing?S.owned:['street','casual'];
+ $('cfields').innerHTML=(editing?'':F('Name',`<input type="text" id="cName" maxlength="18" placeholder="Your name" value="${esc(CL.name)}">`))+
+  (editing?'':F('Origin',op('species',['Human','Aetherian'])+'<div style="font-size:13px;opacity:.7;margin-top:6px">Aetherians carry faint Weave-light in their skin.</div>'))+
+  F('Body type',op('body',BODIES))+F('Skin tone',sw('skin',CL.species==='Aetherian'?['#e4dcff','#d0c4ff','#bfe0ff','#ffd8f0','#c9a8ff','#8e7ad8']:SKINS))+F('Eyes',sw('eyes',EYES))+
+  F('Hairstyle',op('hair',HAIRS))+F('Hair colour',sw('hairColor',HAIRC))+F('Makeup',op('makeup',MAKEUP))+F('Accessory',op('acc',ACCS))+
+  F('Outfit',`<div class="opts">${outs.map(k=>`<button class="opt${CL.outfit===k?' on':''}" data-k="outfit" data-v="${k}">${esc(OUTFITS[k].n)}</button>`).join('')}</div>`)+
+  F('Voice',op('voice',VOICES))+F('Movement style',op('anim',ANIMS));
+ $('cfields').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{CL[b.dataset.k]=b.dataset.v;if(b.dataset.k==='species')CL.skin=CL.species==='Aetherian'?'#e4dcff':SKINS[2];cFields();cBuild();blipC()});
+ const n=$('cName');if(n)n.oninput=()=>CL.name=n.value}
+function blipC(){audioInit();if(AC&&soundOn){const t=AC.currentTime;tone(f(76),t,.25,'sine',.06)}}
+function openCreator(edit){editing=!!edit;if(edit)CL=Object.assign({},S.look,{name:S.name});mode='creator';$('title').classList.add('hide');$('hud').classList.add('hide');$('creator').classList.remove('hide');$('cgo').textContent=edit?'Done':'Enter Aurelia';cFields();cBuild()}
+$('cgo').onclick=()=>{audioInit();if(editing){const nm=S.name;S.look=Object.assign({},CL);delete S.look.name;S.name=nm;rebuildPlayer();save();$('creator').classList.add('hide');$('hud').classList.remove('hide');mode='play';return}
+ const name=(CL.name||'').trim()||'Ari';const look=Object.assign({},CL);delete look.name;S=fresh(look,name);save();$('creator').classList.add('hide');startWorld();intro()};
+
+/* ================= FLOW ================= */
+function startWorld(){rebuildPlayer();ppos.set(S.pos[0],0,S.pos[1]);player.position.copy(ppos);refreshLabels();for(const id in npcObj){const t=sched(id);if(t){npcObj[id].ch.position.set(t[0],0,t[1]);npcObj[id].ch.visible=true}}yaw=Math.PI;face=Math.PI;updateHUD()}
+let cineT=0,cineOn=false;
+const CINE=['You do not choose the world you enter.','But you can choose the person you become.','Welcome to Aurelia.'];
+function intro(){mode='intro';cineOn=true;cineT=0;$('cine').classList.remove('hide');$('cskip').classList.remove('hide');$('cineT').style.opacity=0}
+function endIntro(){cineOn=false;$('cine').classList.add('hide');$('cskip').classList.add('hide');mode='play';$('hud').classList.remove('hide');updateHUD();toast('Find the stranger by the Crystal Fountain.','quest');setTimeout(()=>$('help').classList.add('hide'),25000)}
+$('cskip').onclick=endIntro;
+$('bNew').onclick=()=>{audioInit();if(loadSave()){modal(`<h3 style="font-size:20px">Begin a new life?</h3><p>This replaces your saved life in this browser.</p><div class="opts" style="gap:10px"><button class="btn gold" id="mYes">Start over</button><button class="btn" data-close>Keep my life</button></div>`);$('mYes').onclick=()=>{$('modal').classList.add('hide');openCreator(false)}}else openCreator(false)};
+$('bCont').onclick=()=>{audioInit();const d=S||loadSave();if(!d)return;S=d;$('title').classList.add('hide');startWorld();mode='play';$('hud').classList.remove('hide');setTimeout(()=>$('help').classList.add('hide'),15000)};
+$('bAbout').onclick=()=>modal(`<h3 style="font-size:22px;margin-bottom:8px">Development stage 1 of AFTERLIFE</h3><p>This build is a playable slice of The Crown: a third-person 3D district of Aurelia with real systems behind it.</p><b>Working now</b><ul><li>Character creator: origin, body, skin, eyes, hair, makeup, accessories, outfit, voice and movement style</li><li>Third-person movement, running, jumping, camera, touch controls</li><li>Day and night cycle with changing sky, lights and music mood</li><li>Six named characters with schedules, goals, secrets and memories of your choices, plus citizens</li><li>Seven skills that grow from what you do, and skill-combination paths</li><li>Café job with an order-taking mini-game and promotions; academy lessons and an exam</li><li>Money, rent, food, energy, debt, collapse and recovery</li><li>Fashion shop with 10 outfit categories (cosmetic only)</li><li>Main path, a choice-driven side story with five outcomes, and three life chapters</li><li>Saving in this browser</li></ul><b>Not built yet (later stages)</b><ul><li>The other four regions; combat and creatures; businesses you own; property buying; investments; voice acting; multiplayer</li></ul><p style="font-size:14px;opacity:.75">Saves live in this browser only.</p><button class="btn gold" data-close>Close</button>`);
+$('tM').onclick=()=>{save();mode='title';$('hud').classList.add('hide');$('title').classList.remove('hide');$('bCont').classList.remove('hide');closePanel()};
+$('tJ').onclick=()=>{if(mode==='play'&&!panelOpen)toggleJournal()};
+$('tS').onclick=()=>{audioInit();soundOn=!soundOn;$('tS').textContent=soundOn?'Sound on':'Sound off';if(master)master.gain.value=soundOn?.5:0;if(AC&&AC.state==='suspended')AC.resume()};
+$('tQ').onclick=()=>{glow=!glow&&!!composer;$('tQ').textContent=glow?'Glow on':'Glow off'};
+if(!composer)$('tQ').textContent='Glow off';
+
+/* ================= LOOP ================= */
+const clock=new THREE.Clock();let T=0,hudT=0;
+const tgtV=new THREE.Vector3();
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();if(composer)composer.setSize(w,h);
+ const cw=w>700?w-400:w,ch=w>700?h:h*.42;ccam.aspect=cw/ch;ccam.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+function markerTarget(){if(!S||S.main>=MAIN.length)return null;const t=MAIN[S.main].tg();if(!t)return null;if(t[0]==='@'){const s=SPOTS.find(x=>x.id===t.slice(1));return s?[s.p[0],3.2,s.p[1]]:null}
+ const o=npcObj[t];return o&&o.ch.visible?[o.ch.position.x,2.95,o.ch.position.z]:null}
+function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);T+=dt;
+ if(mode==='creator'){const w=innerWidth,h=innerHeight;const wide=w>700;
+  if(cChar){cChar.rotation.y=cRot+Math.sin(T*.4)*.25;animChar(cChar,0,dt)}
+  ccam.position.set(0,1.25,4.6);ccam.lookAt(0,1.0,0);
+  renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);renderer.setClearColor('#1a1240');renderer.clear();
+  if(wide){renderer.setViewport(400,0,w-400,h);renderer.setScissor(400,0,w-400,h)}else{renderer.setViewport(0,h*.58,w,h*.42);renderer.setScissor(0,h*.58,w,h*.42)}
+  renderer.setScissorTest(true);renderer.render(cscene,ccam);renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);return}
+ const paused=panelOpen||journalOpen||mode!=='play';
+ if(S&&mode==='play'&&!paused){updatePlayer(dt);tickTime(dt)}else if(player&&S){animChar(player,0,dt)}
+ if(S&&(mode==='play'||mode==='intro'))updateNPCs(dt);
+ // world anim
+ crystal.rotation.y+=dt*.5;crystal.position.y=5+Math.sin(T*.9)*.25;shards.forEach((s,i)=>{const a=T*.7+i*Math.PI/2;s.position.set(Math.cos(a)*2.3,4.6+Math.sin(T*1.3+i)*.5,Math.sin(a)*2.3);s.rotation.y+=dt*2});
+ for(let i=0;i<PN;i++){pPos[i*3+1]+=pVel[i]*dt;if(pPos[i*3+1]>11){pPos[i*3+1]=1;const a=Math.random()*6.28,r=Math.random()*2;pPos[i*3]=Math.cos(a)*r;pPos[i*3+2]=Math.sin(a)*r}}pg.attributes.position.needsUpdate=true;
+ ISL.forEach(o=>o.g.position.y=o.y+Math.sin(T*.4+o.p)*1.2);
+ PODS.forEach(o=>{o.a+=o.sp*dt;o.g.position.set(Math.cos(o.a)*o.r,o.y+Math.sin(T+o.r)*.6,Math.sin(o.a)*o.r);o.g.rotation.y=-o.a+(o.sp>0?0:Math.PI)});
+ SPIN.forEach(s=>s.rotation.z+=dt*.3);
+ cloudTex.offset.x+=dt*.003;coreGlow.rotation.y+=dt*.3;gateBar.material.opacity=(S&&S.stage>=2?.5:.28)+Math.sin(T*2)*.08;
+ const h=S?hour():(9+T*.05)%24;applyTime(h);
+ // marker
+ const mt=mode==='play'?markerTarget():null;marker.visible=!!mt;if(mt){marker.position.set(mt[0],mt[1]+Math.sin(T*3)*.15,mt[2]);marker.rotation.y+=dt*2}
+ // camera
+ if(mode==='title'||!player){const a=T*.04+.6;camera.position.set(Math.cos(a)*34,9+Math.sin(T*.1)*2,Math.sin(a)*34);camera.lookAt(0,6,0)}
+ else if(mode==='intro'){cineT+=dt;const k=clamp(cineT/11,0,1);const a=lerp(.4,Math.PI*.5+Math.PI,k);const r=lerp(55,9,k*k);camera.position.set(Math.cos(a)*r,lerp(32,3.4,k),Math.sin(a)*r+ppos.z*k*.6);camera.lookAt(lerp(0,ppos.x,k),lerp(5,1.5,k),lerp(0,ppos.z,k));
+  const li=Math.floor(cineT/3.4);const ph=cineT%3.4;if(li<CINE.length){$('cineT').textContent=CINE[li];$('cineT').style.opacity=ph<.4?ph/.4:ph>2.8?(3.4-ph)/.6:1}else $('cineT').style.opacity=0;
+  if(cineT>11.5)endIntro()}
+ else{tgtV.set(ppos.x,ppos.y+1.45,ppos.z);const cp=tmpV.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(-dist).add(tgtV);
+  if(cp.y<.4)cp.y=.4;camera.position.lerp(cp,clamp(dt*10,0,1));camera.lookAt(tgtV)}
+ // hud
+ hudT+=dt;if(S&&mode==='play'&&hudT>.25){hudT=0;updateHUD();findNear();if(Math.floor(T)!==lastSec){lastSec=Math.floor(T);checkMain();S.pos=[ppos.x,ppos.z];if(lastSec%20===0)save()}}
+ if(S&&mode==='play')musicTick();
+ if(glow&&composer)composer.render();else renderer.render(scene,camera)}
+
+/* ================= BOOT ================= */
+buildNPCs();buildCitizens();
+function start(d){if(d&&d.S&&d.S.v===1)S=d.S;else S=null;const sv=S||loadSave();if(!sv)$('bCont').classList.add('hide');else S=sv;
+ if(S){S.look.voice=S.look.voice||'Warm';refreshLabels()}
+ document.querySelector('#title .ver').textContent='Development stage 1 · The Crown district of Aurelia · Saves stay in this browser';
+ if(d&&d.mode==='play'&&S){$('title').classList.add('hide');startWorld();mode='play';$('hud').classList.remove('hide')}
+ loop()}
+addEventListener('beforeunload',()=>{if(S&&mode==='play')save()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&S&&mode==='play')save()});
+hot&&hot.ready?hot.ready(start):start((hot&&hot.data)||{});
+}
+</script>
+</body>
+</html>

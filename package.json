@@ -1,0 +1,15 @@
+{
+  "name": "afterlife",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AFTERLIFE: a fantasy-futuristic life simulation and adventure game.",
+  "type": "module",
+  "license": "UNLICENSED",
+  "scripts": {
+    "test": "node --test packages/core/test/*.test.js packages/services/test/*.test.js",
+    "validate": "node tools/validate-content.mjs",
+    "check": "npm run validate && npm test",
+    "serve": "python3 -m http.server 8080 --directory apps/web-prototype"
+  },
+  "engines": { "node": ">=20" }
+}
