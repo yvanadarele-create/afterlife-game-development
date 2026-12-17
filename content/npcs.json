@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "npcs": [
+    {"id": "seren", "name": "Seren Ashveil", "species": "aetherian", "role": "Aetherian scholar, Astral Academy", "personality": "Calm, curious, quietly protective", "values": ["truth", "patience", "courage"], "goal": "Learn why the Weave fractured, and whether the Unwritten can mend it", "secret": "Once read the Weave for the Crown Assembly, and left when asked to edit it", "faction": "astral_academy",
+     "schedule": [{"from": 9, "to": 12, "at": "academy_steps"}, {"from": 6, "to": 23, "at": "fountain"}]},
+    {"id": "kai", "name": "Kai Moreno", "species": "human", "role": "Owner, Café Aurora", "personality": "Warm, practical, a little chaotic", "values": ["hard work", "loyalty"], "goal": "Open a second café on the Azure Coast", "secret": "The café is two bad months from closing", "faction": null,
+     "schedule": [{"from": 6, "to": 21, "at": "cafe_door"}]},
+    {"id": "lio", "name": "Lio Vance", "species": "human", "role": "Student, Lumen Academy", "personality": "Brilliant, proud, afraid of failing", "values": ["excellence", "recognition"], "goal": "Top the Foundations exam and win an Assembly scholarship", "secret": "His family's debts depend on that scholarship", "faction": "crown_assembly", "startingRelationship": -5, "archetype": "rival_to_ally",
+     "schedule": [{"from": 8, "to": 13, "at": "academy_steps"}, {"from": 13, "to": 18, "at": "cafe_terrace"}, {"from": 18, "to": 22, "at": "fountain"}]},
+    {"id": "mira", "name": "Mira Okoye", "species": "human", "role": "Organizer, Lower Wards Kitchen", "personality": "Direct, generous, impatient with excuses", "values": ["community", "fairness"], "goal": "Keep the Lower Wards fed", "secret": "Pays for deliveries with her own savings", "faction": "freebound",
+     "schedule": [{"from": 8, "to": 19, "at": "market_kitchen"}]},
+    {"id": "vasko", "name": "Vasko Drel", "species": "human", "role": "Merchant, Meridian Guild", "personality": "Charming, opportunistic, not quite a villain", "values": ["profit", "survival"], "goal": "Get rich before the Guild audits him", "secret": "The Assembly's hidden levy is squeezing him too", "faction": "meridian_guild",
+     "schedule": [{"from": 9, "to": 20, "at": "market_stall"}]},
+    {"id": "nova", "name": "Nova Sinclair", "species": "human", "role": "Designer, Atelier Vesper", "personality": "Dramatic, sharp-eyed, secretly kind", "values": ["beauty", "ambition", "authenticity"], "goal": "Dress the whole Crown Assembly", "secret": "Started out sewing in a Lower Wards basement", "faction": null,
+     "schedule": [{"from": 10, "to": 20, "at": "atelier_door"}]}
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "regions": [
+    {"id": "crown", "name": "The Crown", "theme": "Seat of opportunity", "palette": ["#e8c46a", "#8b6cff", "#3d6fe0", "#ffffff"], "music": "Orchestral with futuristic electronics", "status": "prototype", "districts": ["plaza", "academy", "cafe_aurora", "atelier_vesper", "halcyon_residences", "market_row", "skyway_gate"]},
+    {"id": "verdant", "name": "The Verdant Lands", "theme": "World of creation", "palette": ["#2fbf71", "#a8f0c8", "#f2d27a"], "music": "Peaceful orchestral, natural ambience", "status": "next"},
+    {"id": "azure", "name": "The Azure Coast", "theme": "World of freedom", "palette": ["#3ec6e0", "#1f6fd6", "#fbf7ee", "#ff8a7a"], "music": "Dreamy electronic, tropical, ocean", "status": "planned"},
+    {"id": "ashen", "name": "The Ashen Frontier", "theme": "World of courage", "palette": ["#c0392b", "#2b2b30", "#e0a040"], "music": "Epic orchestral, dramatic percussion", "status": "planned"},
+    {"id": "celestial", "name": "The Celestial Reach", "theme": "The world beyond imagination", "palette": ["#c9b0ff", "#e6e8f0", "#3a4fd8"], "music": "Ethereal ambient, celestial choir", "status": "planned"}
+  ]
+}
