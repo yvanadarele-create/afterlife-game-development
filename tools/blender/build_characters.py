@@ -1118,8 +1118,8 @@ def anim_idle(P):
 def anim_walk(P):
     def spec(ph):
         w = 2 * math.pi * ph
-        o = legs(P, ph, 24, 52, 16)
-        o.update(common_arms(P, ph, 14, 16))
+        o = legs(P, ph, 30, 56, 22)
+        o.update(common_arms(P, ph, 14, 19))
         o['spine05'] = aq(Z, 5 * math.sin(w)) @ aq(Y, 2 * math.sin(w))
         o['spine02'] = aq(Z, -6 * math.sin(w))
         o['neck01'] = aq(Z, 2 * math.sin(w))
@@ -1177,8 +1177,44 @@ def anim_talk(P):
     return spec
 
 
+def anim_jump(P):
+    """Airborne loop: knees tucked, arms lifted for balance."""
+    def spec(ph):
+        w = 2 * math.pi * ph
+        o = {}
+        for side, sgn, th, kn in (('L', 1, 34, 58), ('R', -1, 16, 74)):
+            o[f'upperleg01.{side}'] = aq(X, -(th + 3 * math.sin(w)))
+            o[f'lowerleg01.{side}'] = aq(X, kn + 4 * math.sin(w + 1))
+            o[f'foot.{side}'] = aq(X, 18)
+            o[f'upperarm01.{side}'] = aq(X, -14 - 4 * math.sin(w)) @ arm_down(P, side, 38 + 3 * math.sin(w))
+            o[f'lowerarm01.{side}'] = bend(P, f'lowerarm01.{side}', FWD, 34)
+        o['spine05'] = aq(X, -6)
+        o['spine03'] = aq(X, -3)
+        o['neck01'] = aq(X, 6)
+        return o
+    return spec
+
+
+def anim_land(P):
+    """Short landing: absorb with the knees, then stand back up."""
+    def spec(ph):
+        c = ph / .22 if ph < .22 else (1 - (ph - .22) / .78) ** 1.6
+        o = {}
+        for side, sgn in (('L', 1), ('R', -1)):
+            o[f'upperleg01.{side}'] = aq(X, -44 * c)
+            o[f'lowerleg01.{side}'] = aq(X, 6 + 84 * c)
+            o[f'foot.{side}'] = aq(X, -38 * c)
+            o[f'upperarm01.{side}'] = aq(X, -12 * c) @ arm_down(P, side, 9 + 22 * c)
+            o[f'lowerarm01.{side}'] = bend(P, f'lowerarm01.{side}', FWD, 12 + 30 * c)
+        o['spine05'] = aq(X, -14 * c)
+        o['neck01'] = aq(X, 9 * c)
+        o['_root'] = Vector((0, 0, -.15 * c))
+        return o
+    return spec
+
+
 ANIMS = [('Idle', 4.0, anim_idle), ('Walk', 1.06, anim_walk), ('Run', .68, anim_run),
-         ('Wave', 2.4, anim_wave), ('Talk', 3.0, anim_talk)]
+         ('Wave', 2.4, anim_wave), ('Talk', 3.0, anim_talk), ('Jump', .8, anim_jump), ('Land', .45, anim_land)]
 
 
 def build_animations(arm):

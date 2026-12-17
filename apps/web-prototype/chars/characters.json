@@ -63,7 +63,9 @@
    "Walk",
    "Run",
    "Wave",
-   "Talk"
+   "Talk",
+   "Jump",
+   "Land"
   ]
  },
  "male": {
@@ -120,7 +122,9 @@
    "Walk",
    "Run",
    "Wave",
-   "Talk"
+   "Talk",
+   "Jump",
+   "Land"
   ]
  }
 }

@@ -9,3 +9,4 @@ engine/unreal/**/Binaries/
 engine/unreal/**/Intermediate/
 engine/unreal/**/Saved/
 engine/unreal/**/DerivedDataCache/
+.e2e-srv/
