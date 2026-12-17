@@ -22,7 +22,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .hide{display:none!important}
 .screen{position:fixed;inset:0;display:flex;z-index:20}
 /* title */
-#title{align-items:center;justify-content:center;flex-direction:column;text-align:center;background:radial-gradient(ellipse at 50% 120%,rgba(232,196,106,.25),transparent 60%),linear-gradient(180deg,rgba(11,8,32,.15),rgba(11,8,32,.55));padding:24px}
+#title{align-items:center;justify-content:flex-end;flex-direction:column;text-align:center;background:linear-gradient(180deg,rgba(11,8,32,0) 55%,rgba(11,8,32,.85)),url(assets/title-art.webp) center 35%/cover no-repeat #0b0820;padding:24px 24px 64px}
+#title h1,#title .tag{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 #title h1{font-size:clamp(44px,10vw,104px);font-weight:800;letter-spacing:.02em;background:linear-gradient(180deg,#fff,#f3d78a 55%,#b48cff);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 30px rgba(139,108,255,.6))}
 #title .tag{font-size:clamp(17px,2.4vw,22px);margin:10px 0 30px;opacity:.9}
 #title .row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
@@ -183,6 +184,8 @@ input[type=text]{width:100%;font:16px Outfit;padding:10px 12px;border-radius:10p
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/RenderPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/ShaderPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/utils/SkeletonUtils.js"></script>
 <script>
 {
 /* ================= UTIL ================= */
@@ -204,7 +207,13 @@ const STAGES=['The Beginning','The Struggle','The Awakening','The Rise','The Con
 const SKINS=['#ffe3d3','#f6c9a8','#e0a982','#c08259','#93603d','#64402a','#3f281b'];
 const HAIRC=['#1b1420','#4a2c1d','#a8652f','#f2d27a','#eef0ff','#e0679a','#6a7cff','#3ad1c0'];
 const EYES=['#5a3a22','#2f6fd6','#2f9e63','#8a4fd8','#d9a53a','#c93a5a'];
-const HAIRS=['Short crop','Soft bob','Long flow','High pony','Spiked','Twin buns'];
+const HAIRS_F=['Long flow','Soft bob','High pony','Twin buns'],HAIRS_M=['Short crop','Textured','Buzz cut','Swept'];
+const HAIRS=HAIRS_F.concat(HAIRS_M);
+const HAIR_MESH={'Long flow':'hair_long','Soft bob':'hair_bob','High pony':'hair_pony','Twin buns':'hair_buns','Short crop':'hair_short','Textured':'hair_textured','Spiked':'hair_textured','Buzz cut':'hair_buzz','Swept':'hair_medium'};
+const FRAMES=['Feminine','Masculine'];
+const BODIES_F=['Classic','Slim','Athletic','Curvy'],BODIES_M=['Classic','Slim','Athletic','Broad'];
+const FACES=['Classic','Soft','Sharp'],FEATURES=['Natural','Petite nose','Full lips'];
+const frameOf=L=>L.frame||(['Short crop','Spiked','Textured','Buzz cut','Swept'].includes(L.hair)?'Masculine':'Feminine');
 const BODIES=['Slim','Athletic','Curvy','Broad'];
 const ACCS=['None','Visor glasses','Gold earrings','Halo circlet'];
 const MAKEUP=['None','Soft glow','Bold lip'];
@@ -225,6 +234,23 @@ const OUTFITS={
  scholar:{n:'Academy blazer',top:'#23234a',acc:'#e8c46a',bot:'#1a1a30',legs:'pants',shoe:'#111',jacket:1,long:1,npc:1},
  kitchen:{n:'Kitchen wear',top:'#ffd08a',acc:'#3aa86b',bot:'#3a5a40',legs:'skirt',shoe:'#5a3a22',npc:1},
  merchant:{n:'Merchant silks',top:'#6a1f3a',acc:'#e8c46a',bot:'#2a1a20',legs:'pants',shoe:'#2a1a10',long:1,npc:1}
+};
+/* Garment sets per outfit for the skinned characters (chars/*.glb). Colours: top, bottom, outer, shoes, dress. */
+const GAR={
+ street:{F:['top_crop','outer_jacket','bottom_pants','shoes_sneakers'],M:['top_tee','outer_jacket','bottom_pants','shoes_sneakers'],c:['#262a46','#191a28','#5a46c8','#f1f1f5']},
+ casual:{F:['top_tee','bottom_shorts','shoes_sneakers'],M:['top_tee','bottom_shorts','shoes_sneakers'],c:['#f2efe9','#3d5a80','#e4a84e','#f4efe6']},
+ sport:{F:['top_crop','bottom_shorts','shoes_sneakers'],M:['top_tee','bottom_shorts','shoes_sneakers'],c:['#ffffff','#22314f','#3ec6e0','#3ec6e0']},
+ beach:{F:['top_crop','bottom_skirt','shoes_sneakers'],M:['top_tee','bottom_shorts','shoes_sneakers'],c:['#40c9d6','#fbf7ee','#ffd1dc','#f2d9b0']},
+ formal:{F:['top_long','bottom_skirt','shoes_boots'],M:['top_long','outer_jacket','bottom_pants','shoes_boots'],c:['#ece8f6','#15152b','#15152b','#0c0c14']},
+ ranger:{F:['top_long','outer_jacket','bottom_pants','shoes_boots'],M:['top_long','outer_jacket','bottom_pants','shoes_boots'],c:['#d9c9a8','#3a3030','#6b3a2a','#3a2418']},
+ luxe:{F:['dress_mini','shoes_boots'],M:['top_long','outer_jacket','bottom_pants','shoes_boots'],c:['#f6f1ff','#2a2440','#e8c46a','#e8c46a','#f1e6ff']},
+ royal:{F:['dress_mini','outer_jacket','shoes_boots'],M:['top_long','outer_jacket','bottom_pants','shoes_boots'],c:['#f4f1ff','#1b2a6a','#1f3fa8','#e8c46a','#2a4fc8']},
+ celest:{F:['dress_mini','shoes_boots'],M:['top_long','bottom_pants','shoes_boots'],c:['#d4dcff','#8f9bff','#9fe6ff','#ffffff','#c9d2ff']},
+ winter:{F:['top_long','outer_jacket','bottom_pants','shoes_boots'],M:['top_long','outer_jacket','bottom_pants','shoes_boots'],c:['#ffffff','#2a3a6a','#bfe3ff','#ffffff']},
+ barista:{F:['top_tee','bottom_pants','shoes_sneakers'],M:['top_tee','bottom_pants','shoes_sneakers'],c:['#f4efe6','#2a2a35','#b8651b','#222222']},
+ scholar:{F:['top_long','outer_jacket','bottom_skirt','shoes_boots'],M:['top_long','outer_jacket','bottom_pants','shoes_boots'],c:['#ece8f6','#1a1a30','#23234a','#111111']},
+ kitchen:{F:['top_tee','bottom_skirt','shoes_sneakers'],M:['top_tee','bottom_pants','shoes_sneakers'],c:['#ffd08a','#3a5a40','#3aa86b','#5a3a22']},
+ merchant:{F:['top_long','outer_jacket','bottom_pants','shoes_boots'],M:['top_long','outer_jacket','bottom_pants','shoes_boots'],c:['#e8d9b8','#2a1a20','#6a1f3a','#2a1a10']}
 };
 const LESSONS=[
  {t:'The Weave',x:'Long ago every choice, bond and possible future in Aurelia was threaded through a living force called the Weave. When it fractured, futures began to slip loose — contracts failed, seasons drifted, and old prophecies stopped coming true.'},
@@ -270,7 +296,7 @@ const MARBLE=SM('#dcd5ee',{roughness:.35});
 const NIGHT_MATS=[];// {m,day,night}
 
 /* ================= CHARACTER BUILDER ================= */
-function makeChar(L){
+function makeCharLegacy(L){
  const o=OUTFITS[L.outfit]||OUTFITS.street;
  const B={Slim:[.92,1,.95],Athletic:[1.04,1.02,1],Curvy:[1.06,.99,1.05],Broad:[1.16,1.03,1.08]}[L.body]||[1,1,1];
  const aeth=L.species==='Aetherian';
@@ -327,11 +353,87 @@ function makeChar(L){
  root.userData={legs,arms,head,body,an,ph:Math.random()*6};
  return root;
 }
-function animChar(ch,spd,dt){const u=ch.userData;const mv=clamp(spd/4,0,1.6);u.ph+=dt*u.an[1]*(.35+mv*.65);
+function animCharLegacy(ch,spd,dt){const u=ch.userData;const mv=clamp(spd/4,0,1.6);u.ph+=dt*u.an[1]*(.35+mv*.65);
  const sw=Math.sin(u.ph)*u.an[0]*mv;u.legs[0].rotation.x=sw;u.legs[1].rotation.x=-sw;u.arms[0].rotation.x=-sw*.8;u.arms[1].rotation.x=sw*.8;
  u.body.position.y=Math.abs(Math.sin(u.ph))*(.03+u.an[2])*mv+(mv<.05?Math.sin(u.ph*.25)*.006:0);
  u.head.rotation.y=mv<.05?Math.sin(u.ph*.15)*.15:0}
-function disposeTree(o){o.traverse(x=>{if(x.geometry)x.geometry.dispose();if(x.material&&x.material!==GOLD&&x.material!==MARBLE)x.material.dispose()})}
+function disposeTree(o){o.traverse(x=>{if(x.geometry&&!x.geometry.userData.shared)x.geometry.dispose();if(x.material&&x.material!==GOLD&&x.material!==MARBLE&&!x.material.userData.shared)x.material.dispose()});if(o.userData.mixer)o.userData.mixer.stopAllAction()}
+
+/* Skinned human characters built in Blender from CC0 MakeHuman data (tools/blender/build_characters.py).
+   One GLB per frame holds the body, eyes, brows, lashes, every hairstyle and garment, morph targets and
+   five original animation clips. Each character is a SkeletonUtils clone with its own materials. */
+const CHAR={ready:false,failed:false,tpl:{},info:{}};
+function loadCharacters(){
+ if(!THREE.GLTFLoader||!THREE.SkeletonUtils){CHAR.failed=true;return Promise.resolve()}
+ const ld=new THREE.GLTFLoader();
+ const one=(k,f)=>ld.loadAsync(f).then(g=>{g.scene.traverse(o=>{if(o.geometry)o.geometry.userData.shared=true});CHAR.tpl[k]=g;CHAR.info[k]=measure(g)});
+ return Promise.all([one('F','chars/female.glb'),one('M','chars/male.glb')]).then(()=>{CHAR.ready=true}).catch(e=>{console.warn('Character models unavailable, using simple figures.',e);CHAR.failed=true})}
+function measure(g){// head landmarks in bind pose, for accessories
+ g.scene.updateMatrixWorld(true);const box=new THREE.Box3(),v=new THREE.Vector3(),eyes=[];
+ g.scene.traverse(o=>{if(o.isMesh&&/^Eye_/.test(o.parent.name+o.name)){o.geometry.computeBoundingBox();eyes.push(o.geometry.boundingBox.getCenter(new THREE.Vector3()).applyMatrix4(o.matrixWorld))}});
+ const eL=eyes.reduce((a,b)=>a.x>b.x?a:b),eR=eyes.reduce((a,b)=>a.x<b.x?a:b);
+ const body=g.scene.getObjectByName('Body');const pos=body.geometry.attributes.position;let top=0,half=0;
+ for(let i=0;i<pos.count;i++){v.fromBufferAttribute(pos,i).applyMatrix4(body.matrixWorld);if(v.y>top)top=v.y;if(Math.abs(v.y-eL.y)<.03&&v.z<eL.z-.03)half=Math.max(half,Math.abs(v.x))}
+ return {eL,eR,top,half,eye:eL.clone().add(eR).multiplyScalar(.5)}}
+const STD_KEEP=['Body','Eye_L','Eye_R','Brows','Lashes'];
+function makeChar(L){if(!CHAR.ready)return makeCharLegacy(L);
+ const fr=frameOf(L)==='Masculine'?'M':'F',tpl=CHAR.tpl[fr],info=CHAR.info[fr];
+ const root=new THREE.Group(),model=THREE.SkeletonUtils.clone(tpl.scene);root.add(model);
+ const gar=(GAR[L.outfit]||GAR.street),gl=gar[fr],gc=gar.c;
+ let hairKey=HAIR_MESH[L.hair]||(fr==='F'?'hair_long':'hair_short');if((fr==='F')!==HAIRS_F.includes(L.hair)&&!(fr==='M'&&L.hair==='Spiked'))hairKey=fr==='F'?'hair_long':'hair_short';
+ const aeth=L.species==='Aetherian',glow=(OUTFITS[L.outfit]||{}).glow;
+ const body=L.body==='Classic'?null:(fr==='F'?({Broad:'Athletic'}[L.body]||L.body):({Curvy:'Broad'}[L.body]||L.body));
+ const keys={Slim:0,Athletic:0,Curvy:0,Broad:0,FaceSoft:L.face==='Soft'?.8:0,FaceSharp:L.face==='Sharp'?.8:0,NoseSmall:L.features==='Petite nose'?1:0,LipsFull:L.features==='Full lips'?1:0,EarsPointed:aeth?1:0,Smile:.18,Blink:0};
+ if(body)keys[body]=.85;
+ const meshes=[],mats={};
+ model.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=false;
+  const nm=o.name.replace(/_\d+$/,''),grp=o.parent&&o.parent.name;const key=/^Eye_/.test(grp)?grp:nm;
+  let vis=STD_KEEP.includes(key)||key.startsWith(hairKey+'_')||key===hairKey||gl.includes(key)||(gl.includes('dress_mini')&&key==='dress_mini');
+  if(key.startsWith('hair_')&&!(key.startsWith(hairKey+'_')))vis=false;
+  o.visible=vis;if(!vis)return;
+  const m=o.material.clone();const mn=o.material.name;m.userData={};
+  if(mn==='Skin'){m.color.set(L.skin);m.roughness=.55;if(aeth){m.emissive=new THREE.Color('#6d55ff');m.emissiveIntensity=.12}}
+  else if(mn==='Iris'){m.color.set(L.eyes);m.emissive=new THREE.Color(L.eyes);m.emissiveIntensity=.18;m.roughness=.1}
+  else if(mn==='Sclera'){m.roughness=.18}
+  else if(mn==='Hair'){m.color.set(L.hairColor);m.roughness=.48}
+  else if(mn==='Brows'){m.color.set(L.hairColor).multiplyScalar(.6)}
+  else{const c=key.startsWith('top_')?gc[0]:key.startsWith('bottom_')?gc[1]:key.startsWith('outer_')?gc[2]:key.startsWith('shoes_')?gc[3]:key.startsWith('dress_')?(gc[4]||gc[0]):null;
+   if(c)m.color.set(c);m.side=THREE.DoubleSide;if(glow&&(key.startsWith('dress_')||key.startsWith('outer_'))){m.emissive=new THREE.Color(gc[2]);m.emissiveIntensity=.12}}
+  o.material=m;mats[mn]=m;
+  if(o.morphTargetDictionary){for(const k in keys){const i=o.morphTargetDictionary[k];if(i!==undefined)o.morphTargetInfluences[i]=keys[k]}meshes.push(o)}
+  if(mn==='Skin'&&L.makeup&&L.makeup!=='None')o.geometry=makeupGeo(o.geometry,L.makeup)});
+ // accessories ride on the head bone
+ const head=model.getObjectByName('head');model.updateMatrixWorld(true);
+ const atH=(obj,x,y,z)=>{obj.position.set(x,y,z);model.add(obj);obj.updateMatrixWorld(true);head.attach(obj)};
+ const E=info.eye,sep=info.eL.x-info.eR.x;
+ if(L.acc==='Visor glasses'){const g=new THREE.Mesh(new THREE.BoxGeometry(sep*2.5,sep*.55,.01),new THREE.MeshStandardMaterial({color:'#9fe6ff',emissive:'#5fd0ff',emissiveIntensity:.8,transparent:true,opacity:.7}));atH(g,0,E.y,E.z+.03)}
+ if(L.acc==='Gold earrings'){[-1,1].forEach(s=>{const e=new THREE.Mesh(new THREE.SphereGeometry(.007,10,8),GOLD);atH(e,s*(info.half+.002),E.y-.055,E.z-.085)})}
+ if(L.acc==='Halo circlet'){const h=new THREE.Mesh(new THREE.TorusGeometry(.11,.006,8,40),TM('#fff2b0','#ffd76a',1.8));h.rotation.x=Math.PI/2-.25;atH(h,0,info.top+.06,E.z-.07)}
+ if(aeth){const mk=TM('#9fe6ff','#9fe6ff',1.6);[[0,.052],[-.016,.044],[.016,.044]].forEach(p=>{const d=new THREE.Mesh(new THREE.SphereGeometry(.0035,6,6),mk);atH(d,p[0],E.y+p[1],E.z+.005)})}
+ const mixer=new THREE.AnimationMixer(model),act={};
+ for(const c of tpl.animations){const a=mixer.clipAction(c);a.play();a.setEffectiveWeight(c.name==='Idle'?1:0);act[c.name]=a}
+ const style={Relaxed:.92,Confident:1,Energetic:1.1}[L.anim]||1;
+ for(const k in act)act[k].time=Math.random()*act[k].getClip().duration;
+ root.userData={mixer,act,w:{Idle:1,Walk:0,Run:0,Talk:0,Wave:0},meshes,mats,style,blink:1+Math.random()*3,keys,gest:null,gestT:0,talk:false,skinned:true};
+ return root}
+function makeupGeo(g,mk){const ng=g.clone();ng.userData={};const c=ng.attributes.color;if(!c)return g;const a=c.array,n=c.itemSize;
+ const lip=mk==='Bold lip'?[.6,.16,.3]:[.86,.42,.48];
+ for(let i=0;i<c.count;i++){const k=i*n,gg=a[k+1];const w=clamp((1-gg-.2)/.28,0,1);if(w>0){a[k]=lerp(a[k],lip[0],w);a[k+1]=lerp(a[k+1],lip[1],w);a[k+2]=lerp(a[k+2],lip[2],w)}
+  else if(mk==='Soft glow'&&gg<.95&&a[k]>.95){a[k+1]-=.03;a[k+2]-=.02}}
+ c.needsUpdate=true;return ng}
+function gesture(ch,name){const u=ch.userData;if(!u.skinned||!u.act[name])return;u.gest=name;u.gestT=u.act[name].getClip().duration;u.act[name].time=0}
+function animChar(ch,spd,dt){const u=ch.userData;if(!u.skinned)return animCharLegacy(ch,spd,dt);
+ const tg={Idle:0,Walk:0,Run:0,Talk:0,Wave:0};
+ if(spd>3.0)tg.Run=1;else if(spd>.15)tg.Walk=1;else if(u.gest)tg[u.gest]=1;else if(u.talk)tg.Talk=1;else tg.Idle=1;
+ if(u.gest){u.gestT-=dt;if(u.gestT<=0)u.gest=null}
+ const k=clamp(dt*7,0,1);for(const n in tg){u.w[n]=lerp(u.w[n],tg[n],k);if(u.act[n])u.act[n].setEffectiveWeight(u.w[n])}
+ if(u.act.Walk)u.act.Walk.timeScale=clamp(spd/1.2,.7,2.2)*u.style;
+ if(u.act.Run)u.act.Run.timeScale=clamp(.55+spd/7.5,.9,1.7)*u.style;
+ u.mixer.update(dt);
+ // blinking + a softer smile while talking
+ u.blink-=dt;let b=0;if(u.blink<0){b=clamp(1-Math.abs(u.blink+.07)/.07,0,1);if(u.blink<-.14)u.blink=2+Math.random()*3.5}
+ const sm=u.talk?.45:u.keys.Smile;
+ for(const m of u.meshes){const d=m.morphTargetDictionary,f=m.morphTargetInfluences;if(d.Blink!==undefined)f[d.Blink]=b;if(d.Smile!==undefined)f[d.Smile]=lerp(f[d.Smile],sm,k)}}
 
 /* ================= TEXTURES ================= */
 function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t}
@@ -493,33 +595,33 @@ function applyTime(h){let i=0;while(i<KEYS.length-2&&h>=KEYS[i+1][0])i++;const k
 
 /* ================= NPCS ================= */
 const NPCS={
- seren:{name:'Seren Ashveil',role:'Aetherian scholar · Astral Academy',look:{species:'Aetherian',body:'Slim',skin:'#e4dcff',hair:'Long flow',hairColor:'#eef0ff',eyes:'#8a4fd8',outfit:'celest',acc:'Halo circlet',makeup:'Soft glow',anim:'Relaxed'},
+ seren:{name:'Seren Ashveil',role:'Aetherian scholar · Astral Academy',look:{frame:'Feminine',species:'Aetherian',body:'Slim',skin:'#e4dcff',hair:'Long flow',hairColor:'#eef0ff',eyes:'#8a4fd8',outfit:'celest',acc:'Halo circlet',makeup:'Soft glow',anim:'Relaxed'},
   persona:'Calm, curious, quietly protective.',goal:'To learn why the Weave fractured, and whether the Unwritten can mend it.',values:'Truth, patience, courage',secret:'She once read the Weave for the Crown Assembly, and left when they asked her to edit it.',
   sched:h=>!S.rel.seren.met?[0,9.5]:(h>=9&&h<12)?[3.5,-35.5]:(h>=6&&h<23)?[1.5,9.4]:null},
- kai:{name:'Kai Moreno',role:'Owner · Café Aurora',look:{species:'Human',body:'Athletic',skin:'#b97a56',hair:'Short crop',hairColor:'#1b1420',eyes:'#5a3a22',outfit:'barista',acc:'None',makeup:'None',anim:'Energetic'},
+ kai:{name:'Kai Moreno',role:'Owner · Café Aurora',look:{frame:'Masculine',species:'Human',body:'Athletic',skin:'#b97a56',hair:'Short crop',hairColor:'#1b1420',eyes:'#5a3a22',outfit:'barista',acc:'None',makeup:'None',anim:'Energetic'},
   persona:'Warm, practical, a little chaotic.',goal:'To open a second café on the Azure Coast.',values:'Hard work, loyalty, good coffee',secret:'The café is two bad months from closing.',
   sched:h=>h>=6&&h<21?[35,3.8]:null},
- lio:{name:'Lio Vance',role:'Student · Lumen Academy',look:{species:'Human',body:'Athletic',skin:'#f6c9a8',hair:'Spiked',hairColor:'#f2d27a',eyes:'#2f6fd6',outfit:'scholar',acc:'None',makeup:'None',anim:'Confident'},
+ lio:{name:'Lio Vance',role:'Student · Lumen Academy',look:{frame:'Masculine',species:'Human',body:'Athletic',skin:'#f6c9a8',hair:'Textured',hairColor:'#f2d27a',eyes:'#2f6fd6',outfit:'scholar',acc:'None',makeup:'None',anim:'Confident'},
   persona:'Brilliant, proud, terrified of failing.',goal:'To top the Foundations exam and earn an Assembly scholarship.',values:'Excellence, recognition',secret:'His family\'s debts depend on that scholarship.',
   sched:h=>h>=8&&h<13?[-4,-35.6]:h>=13&&h<18?[33.5,-6.5]:h>=18&&h<22?[-9.5,-1]:null},
- mira:{name:'Mira Okoye',role:'Organizer · Lower Wards Kitchen',look:{species:'Human',body:'Curvy',skin:'#64402a',hair:'Twin buns',hairColor:'#1b1420',eyes:'#d9a53a',outfit:'kitchen',acc:'Gold earrings',makeup:'Soft glow',anim:'Energetic'},
+ mira:{name:'Mira Okoye',role:'Organizer · Lower Wards Kitchen',look:{frame:'Feminine',species:'Human',body:'Curvy',skin:'#64402a',hair:'Twin buns',hairColor:'#1b1420',eyes:'#d9a53a',outfit:'kitchen',acc:'Gold earrings',makeup:'Soft glow',anim:'Energetic'},
   persona:'Direct, generous, impatient with excuses.',goal:'To keep the Lower Wards fed until the caravans return.',values:'Community, fairness',secret:'She has been paying for deliveries with her own savings.',
   sched:h=>h>=8&&h<19?[40,30.2]:null},
- vasko:{name:'Vasko Drel',role:'Merchant · Meridian Guild',look:{species:'Human',body:'Broad',skin:'#e0a982',hair:'Short crop',hairColor:'#4a2c1d',eyes:'#2f9e63',outfit:'merchant',acc:'Gold earrings',makeup:'None',anim:'Confident'},
+ vasko:{name:'Vasko Drel',role:'Merchant · Meridian Guild',look:{frame:'Masculine',species:'Human',body:'Broad',skin:'#e0a982',hair:'Short crop',hairColor:'#4a2c1d',eyes:'#2f9e63',outfit:'merchant',acc:'Gold earrings',makeup:'None',anim:'Confident'},
   persona:'Charming, opportunistic, not quite a villain.',goal:'To get rich before the Guild notices his ledgers.',values:'Profit, survival',secret:'The Assembly\'s hidden levy is squeezing him too.',
   sched:h=>h>=9&&h<20?[28.5,30.2]:null},
- nova:{name:'Nova Sinclair',role:'Designer · Atelier Vesper',look:{species:'Human',body:'Slim',skin:'#93603d',hair:'Soft bob',hairColor:'#e0679a',eyes:'#8a4fd8',outfit:'luxe',acc:'Gold earrings',makeup:'Bold lip',anim:'Confident'},
+ nova:{name:'Nova Sinclair',role:'Designer · Atelier Vesper',look:{frame:'Feminine',species:'Human',body:'Slim',skin:'#93603d',hair:'Soft bob',hairColor:'#e0679a',eyes:'#8a4fd8',outfit:'luxe',acc:'Gold earrings',makeup:'Bold lip',anim:'Confident'},
   persona:'Dramatic, sharp-eyed, secretly kind.',goal:'To dress the whole Crown Assembly in her designs.',values:'Beauty, ambition, authenticity',secret:'She started with nothing too, sewing in a Ward basement.',
   sched:h=>h>=10&&h<20?[-35,3.8]:null}
 };
 const npcObj={};
 const markerM=TM('#fff1b0','#e8c46a',1.8);
 const marker=mesh(new THREE.OctahedronGeometry(.32,0),markerM,false);marker.scale.y=1.5;scene.add(marker);
-function buildNPCs(){for(const id in NPCS){const n=NPCS[id];const ch=makeChar(n.look);scene.add(ch);const lab=labelSprite('?',null);lab.position.y=2.35;lab.scale.set(2.6,.65,1);ch.add(lab);npcObj[id]={ch,lab,shown:null,spd:0}}}
-function refreshLabels(){for(const id in npcObj){const met=S.rel[id].met;if(npcObj[id].shown===met)continue;npcObj[id].shown=met;const o=npcObj[id];o.ch.remove(o.lab);o.lab.material.map.dispose();o.lab=labelSprite(met?NPCS[id].name.split(' ')[0]:'?',null);o.lab.position.y=2.35;o.lab.scale.set(2.6,.65,1);o.ch.add(o.lab)}}
+function buildNPCs(){for(const id in NPCS){const n=NPCS[id];const ch=makeChar(n.look);scene.add(ch);const lab=labelSprite('?',null);lab.position.y=2.15;lab.scale.set(2.6,.65,1);ch.add(lab);npcObj[id]={ch,lab,shown:null,spd:0}}}
+function refreshLabels(){for(const id in npcObj){const met=S.rel[id].met;if(npcObj[id].shown===met)continue;npcObj[id].shown=met;const o=npcObj[id];o.ch.remove(o.lab);o.lab.material.map.dispose();o.lab=labelSprite(met?NPCS[id].name.split(' ')[0]:'?',null);o.lab.position.y=2.15;o.lab.scale.set(2.6,.65,1);o.ch.add(o.lab)}}
 // citizens
 const CIT=[];const CITLINES=['Have you seen the new gardens above the Academy? They float higher every week.','The skyway has been sealed since the tremors. Nobody says why.','Café Aurora is hiring, I heard. Kai never stops working.','My cousin left for the Azure Coast. Says the sea glows at night.','They say the Unwritten make the Weave hum. Superstition, probably.','Grain prices are ridiculous this week.','The Assembly vote is next month. Not that anyone asks us.','Nova\'s new collection? I would sell a kidney. Figuratively.'];
-function buildCitizens(){seed=99;for(let i=0;i<14;i++){const look={species:rnd()<.2?'Aetherian':'Human',body:pick(BODIES),skin:rnd()<.2?'#e4dcff':pick(SKINS),hair:pick(HAIRS),hairColor:pick(HAIRC),eyes:pick(EYES),outfit:pick(['street','casual','sport','formal','luxe','beach','winter','royal','ranger']),acc:pick(ACCS),makeup:pick(MAKEUP),anim:pick(ANIMS)};
+function buildCitizens(){seed=99;for(let i=0;i<14;i++){const fr=rnd()<.5?'Feminine':'Masculine';const look={frame:fr,face:pick(FACES),features:pick(FEATURES),species:rnd()<.2?'Aetherian':'Human',body:pick(fr==='Masculine'?BODIES_M:BODIES_F),skin:rnd()<.2?'#e4dcff':pick(SKINS),hair:pick(fr==='Masculine'?HAIRS_M:HAIRS_F),hairColor:pick(HAIRC),eyes:pick(EYES),outfit:pick(['street','casual','sport','formal','luxe','beach','winter','royal','ranger']),acc:pick(ACCS),makeup:pick(MAKEUP),anim:pick(ANIMS)};
  const ch=makeChar(look);const a=rnd()*Math.PI*2,r=10+rnd()*26;ch.position.set(Math.cos(a)*r,0,Math.sin(a)*r);scene.add(ch);CIT.push({ch,t:null,wait:rnd()*4,line:CITLINES[i%CITLINES.length],night:i%2===0})}}
 
 /* ================= STATE ================= */
@@ -761,7 +863,7 @@ function findNear(){let best=null,bd=1e9;const px=ppos.x,pz=ppos.z;
  if(!best)for(const s of SPOTS){const d=Math.hypot(s.p[0]-px,s.p[1]-pz);if(d<s.r&&(!s.rin||d>s.rin)&&d<bd){bd=d;best=s}}
  if(!best)for(const c of CIT){if(!c.ch.visible)continue;const d=Math.hypot(c.ch.position.x-px,c.ch.position.z-pz);if(d<2.2){best={l:'Talk to a citizen',f:()=>{gain('Social',1);panel({title:'Citizen of The Crown',text:`"${c.line}"`})}};break}}
  near=best;const pr=$('prompt');if(best&&!panelOpen&&!journalOpen){pr.innerHTML=`<kbd>E</kbd>${esc(best.l)}`;pr.classList.remove('hide')}else pr.classList.add('hide')}
-function interact(){if(mode!=='play'||panelOpen||journalOpen)return;if(near){audioInit();near.f()}}
+function interact(){if(mode!=="play"||panelOpen||journalOpen)return;if(near){audioInit();if(near.npc&&npcObj[near.npc])gesture(npcObj[near.npc].ch,"Wave");near.f()}}
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();
  if(k==='escape'){if(!$('modal').classList.contains('hide'))return $('modal').classList.add('hide');if(journalOpen)return toggleJournal();if(panelOpen)return closePanel()}
  if(mode!=='play')return;if(panelOpen){return}
@@ -814,7 +916,7 @@ function updateNPCs(dt){if(!S)return;for(const id in npcObj){const o=npcObj[id],
   const dx=tg[0]-ch.position.x,dz=tg[1]-ch.position.z,d=Math.hypot(dx,dz);let spd=0;
   if(d>.3&&!(panelOpen&&near&&near.npc===id)){spd=Math.min(2.2,d*2);ch.position.x+=dx/d*spd*dt;ch.position.z+=dz/d*spd*dt;collideNPC(ch.position);ch.rotation.y=Math.atan2(dx,dz)}
   else{const pd=Math.hypot(ppos.x-ch.position.x,ppos.z-ch.position.z);if(pd<5){const a=Math.atan2(ppos.x-ch.position.x,ppos.z-ch.position.z);let df=a-ch.rotation.y;df=Math.atan2(Math.sin(df),Math.cos(df));ch.rotation.y+=df*clamp(dt*5,0,1)}}
-  animChar(ch,spd,dt)}
+  ch.userData.talk=!!(panelOpen&&near&&near.npc===id);animChar(ch,spd,dt)}
  const nightHide=hour()>=22||hour()<6;
  for(const c of CIT){c.ch.visible=!(nightHide&&c.night);if(!c.ch.visible)continue;
   if(!c.t||c.wait>0){c.wait-=dt;if(c.wait<=0||!c.t){const a=Math.random()*Math.PI*2,r=9+Math.random()*27;c.t=[Math.cos(a)*r,Math.sin(a)*r];if(c.wait<=0)c.wait=0}animChar(c.ch,0,dt);if(c.wait>0)continue}
@@ -858,7 +960,7 @@ cscene.add(new THREE.HemisphereLight('#f0e8ff','#3a2a70',.5));{const k=new THREE
  const bg=mesh(new THREE.SphereGeometry(20,24,16),new THREE.MeshBasicMaterial({color:'#2a1c60',side:THREE.BackSide}),false);cscene.add(bg);
  for(let i=0;i<24;i++){const s=mesh(new THREE.OctahedronGeometry(.025+rnd()*.04,0),TM('#b48cff','#8b6cff',.8),false);s.position.set((rnd()-.5)*9,rnd()*4,-3-rnd()*5);cscene.add(s)}}
 let cChar=null,cRot=0,editing=false;
-let CL={name:'',species:'Human',body:'Athletic',skin:SKINS[2],hair:'Long flow',hairColor:HAIRC[1],eyes:EYES[3],outfit:'street',acc:'None',makeup:'Soft glow',voice:'Warm',anim:'Confident'};
+let CL={name:'',frame:'Feminine',face:'Classic',features:'Natural',species:'Human',body:'Athletic',skin:SKINS[2],hair:'Long flow',hairColor:HAIRC[1],eyes:EYES[3],outfit:'street',acc:'None',makeup:'Soft glow',voice:'Warm',anim:'Confident'};
 function cBuild(){if(cChar){cscene.remove(cChar);disposeTree(cChar)}cChar=makeChar(CL);cscene.add(cChar)}
 function cFields(){const sw=(k,arr)=>`<div class="opts">${arr.map(c=>`<button class="sw${CL[k]===c?' on':''}" style="background:${c}" data-k="${k}" data-v="${c}" aria-label="${k} ${c}"></button>`).join('')}</div>`;
  const op=(k,arr)=>`<div class="opts">${arr.map(c=>`<button class="opt${CL[k]===c?' on':''}" data-k="${k}" data-v="${esc(c)}">${esc(c)}</button>`).join('')}</div>`;
@@ -866,11 +968,11 @@ function cFields(){const sw=(k,arr)=>`<div class="opts">${arr.map(c=>`<button cl
  const outs=editing?S.owned:['street','casual'];
  $('cfields').innerHTML=(editing?'':F('Name',`<input type="text" id="cName" maxlength="18" placeholder="Your name" value="${esc(CL.name)}">`))+
   (editing?'':F('Origin',op('species',['Human','Aetherian'])+'<div style="font-size:13px;opacity:.7;margin-top:6px">Aetherians carry faint Weave-light in their skin.</div>'))+
-  F('Body type',op('body',BODIES))+F('Skin tone',sw('skin',CL.species==='Aetherian'?['#e4dcff','#d0c4ff','#bfe0ff','#ffd8f0','#c9a8ff','#8e7ad8']:SKINS))+F('Eyes',sw('eyes',EYES))+
-  F('Hairstyle',op('hair',HAIRS))+F('Hair colour',sw('hairColor',HAIRC))+F('Makeup',op('makeup',MAKEUP))+F('Accessory',op('acc',ACCS))+
+  F('Frame',op('frame',FRAMES))+F('Body type',op('body',frameOf(CL)==='Masculine'?BODIES_M:BODIES_F))+F('Face shape',op('face',FACES))+F('Features',op('features',FEATURES))+F('Skin tone',sw('skin',CL.species==='Aetherian'?['#e4dcff','#d0c4ff','#bfe0ff','#ffd8f0','#c9a8ff','#8e7ad8']:SKINS))+F('Eyes',sw('eyes',EYES))+
+  F('Hairstyle',op('hair',frameOf(CL)==='Masculine'?HAIRS_M:HAIRS_F))+F('Hair colour',sw('hairColor',HAIRC))+F('Makeup',op('makeup',MAKEUP))+F('Accessory',op('acc',ACCS))+
   F('Outfit',`<div class="opts">${outs.map(k=>`<button class="opt${CL.outfit===k?' on':''}" data-k="outfit" data-v="${k}">${esc(OUTFITS[k].n)}</button>`).join('')}</div>`)+
   F('Voice',op('voice',VOICES))+F('Movement style',op('anim',ANIMS));
- $('cfields').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{CL[b.dataset.k]=b.dataset.v;if(b.dataset.k==='species')CL.skin=CL.species==='Aetherian'?'#e4dcff':SKINS[2];cFields();cBuild();blipC()});
+ $('cfields').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{CL[b.dataset.k]=b.dataset.v;if(b.dataset.k==='species')CL.skin=CL.species==='Aetherian'?'#e4dcff':SKINS[2];if(b.dataset.k==='frame'){const m=CL.frame==='Masculine';CL.hair=m?'Short crop':'Long flow';if(!(m?BODIES_M:BODIES_F).includes(CL.body))CL.body='Athletic';CL.makeup=m?'None':CL.makeup}cFields();cBuild();blipC()});
  const n=$('cName');if(n)n.oninput=()=>CL.name=n.value}
 function blipC(){audioInit();if(AC&&soundOn){const t=AC.currentTime;tone(f(76),t,.25,'sine',.06)}}
 function openCreator(edit){editing=!!edit;if(edit)CL=Object.assign({},S.look,{name:S.name});mode='creator';$('title').classList.add('hide');$('hud').classList.add('hide');$('creator').classList.remove('hide');$('cgo').textContent=edit?'Done':'Enter Aurelia';cFields();cBuild()}
@@ -934,15 +1036,16 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.
  if(glow&&composer)composer.render();else renderer.render(scene,camera)}
 
 /* ================= BOOT ================= */
-buildNPCs();buildCitizens();
-function start(d){if(d&&d.S&&d.S.v===1)S=d.S;else S=null;const sv=S||loadSave();if(!sv)$('bCont').classList.add('hide');else S=sv;
+function start(d){buildNPCs();buildCitizens();if(d&&d.S&&d.S.v===1)S=d.S;else S=null;const sv=S||loadSave();if(!sv)$('bCont').classList.add('hide');else S=sv;
  if(S){S.look.voice=S.look.voice||'Warm';refreshLabels()}
  document.querySelector('#title .ver').textContent='Development stage 1 · The Crown district of Aurelia · Saves stay in this browser';
  if(d&&d.mode==='play'&&S){$('title').classList.add('hide');startWorld();mode='play';$('hud').classList.remove('hide')}
  loop()}
 addEventListener('beforeunload',()=>{if(S&&mode==='play')save()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&S&&mode==='play')save()});
-hot&&hot.ready?hot.ready(start):start((hot&&hot.data)||{});
+$('title').querySelector('.row').style.visibility='hidden';
+const boot=d=>loadCharacters().then(()=>{$('title').querySelector('.row').style.visibility='';start(d)});
+hot&&hot.ready?hot.ready(boot):boot((hot&&hot.data)||{});
 }
 </script>
 </body>

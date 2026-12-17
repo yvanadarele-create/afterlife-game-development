@@ -1,0 +1,105 @@
+{
+ "female": {
+  "gender": "female",
+  "hair": {
+   "hair_long": [
+    "hair_long_cap",
+    "hair_long_fall"
+   ],
+   "hair_bob": [
+    "hair_bob_cap",
+    "hair_bob_fall"
+   ],
+   "hair_pony": [
+    "hair_pony_cap",
+    "hair_pony_tail"
+   ],
+   "hair_buns": [
+    "hair_buns_cap",
+    "hair_buns_l",
+    "hair_buns_r"
+   ]
+  },
+  "garments": {
+   "top_crop": "top_crop",
+   "top_tee": "top_tee",
+   "top_long": "top_long",
+   "outer_jacket": "outer_jacket",
+   "bottom_shorts": "bottom_shorts",
+   "bottom_pants": "bottom_pants",
+   "bottom_skirt": "bottom_skirt",
+   "dress_mini": "dress_mini",
+   "shoes_boots": "shoes_boots",
+   "shoes_sneakers": "shoes_sneakers"
+  },
+  "bodyKeys": [
+   "Slim",
+   "Athletic",
+   "Curvy"
+  ],
+  "faceKeys": [
+   "FaceSoft",
+   "FaceSharp",
+   "NoseSmall",
+   "LipsFull",
+   "EarsPointed",
+   "Blink",
+   "Smile"
+  ],
+  "animations": [
+   "Idle",
+   "Walk",
+   "Run",
+   "Wave",
+   "Talk"
+  ]
+ },
+ "male": {
+  "gender": "male",
+  "hair": {
+   "hair_short": [
+    "hair_short_cap"
+   ],
+   "hair_textured": [
+    "hair_textured_cap"
+   ],
+   "hair_buzz": [
+    "hair_buzz_cap"
+   ],
+   "hair_medium": [
+    "hair_medium_cap",
+    "hair_medium_fall"
+   ]
+  },
+  "garments": {
+   "top_tee": "top_tee",
+   "top_long": "top_long",
+   "outer_jacket": "outer_jacket",
+   "bottom_shorts": "bottom_shorts",
+   "bottom_pants": "bottom_pants",
+   "shoes_boots": "shoes_boots",
+   "shoes_sneakers": "shoes_sneakers"
+  },
+  "bodyKeys": [
+   "Slim",
+   "Athletic",
+   "Broad"
+  ],
+  "faceKeys": [
+   "FaceSoft",
+   "FaceSharp",
+   "NoseSmall",
+   "LipsFull",
+   "EarsPointed",
+   "Blink",
+   "Smile"
+  ],
+  "animations": [
+   "Idle",
+   "Walk",
+   "Run",
+   "Wave",
+   "Talk"
+  ]
+ }
+}
