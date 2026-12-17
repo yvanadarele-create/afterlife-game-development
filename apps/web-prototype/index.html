@@ -367,7 +367,7 @@ function loadCharacters(){
  if(!THREE.GLTFLoader||!THREE.SkeletonUtils){CHAR.failed=true;return Promise.resolve()}
  const ld=new THREE.GLTFLoader();
  const one=(k,f)=>ld.loadAsync(f).then(g=>{g.scene.traverse(o=>{if(o.geometry)o.geometry.userData.shared=true});CHAR.tpl[k]=g;CHAR.info[k]=measure(g)});
- return Promise.all([one('F','chars/female.glb'),one('M','chars/male.glb'),fetch('chars/characters.json').then(r=>r.json()).then(j=>{CHAR.man=j})]).then(()=>{CHAR.ready=true}).catch(e=>{console.warn('Character models unavailable, using simple figures.',e);CHAR.failed=true})}
+ return Promise.all([one('F','chars/female.gltf.json'),one('M','chars/male.gltf.json'),fetch('chars/characters.json').then(r=>r.json()).then(j=>{CHAR.man=j})]).then(()=>{CHAR.ready=true}).catch(e=>{console.warn('Character models unavailable, using simple figures.',e);CHAR.failed=true})}
 function measure(g){// head landmarks in bind pose, for accessories
  g.scene.updateMatrixWorld(true);const box=new THREE.Box3(),v=new THREE.Vector3(),eyes=[];
  g.scene.traverse(o=>{if(o.isMesh&&/^Eye_/.test(o.parent.name+o.name)){o.geometry.computeBoundingBox();eyes.push(o.geometry.boundingBox.getCenter(new THREE.Vector3()).applyMatrix4(o.matrixWorld))}});
