@@ -869,12 +869,19 @@ def garment(B, arm, name, pred, offset, material, keys, faces=None, majority=3, 
                         kb.data[new].co.z += tz - z
                 snapped.add(new)
     smooth_boundary(obj, 8, keep_z=snapped)
+    if faces is None:  # body-derived shell: remember which skin it fully hides
+        bm = bmesh.new()
+        bm.from_mesh(obj.data)
+        edge = {v.index for v in bm.verts if v.is_boundary}
+        bm.free()
+        B.cover[name] = {old for old, new in remap.items() if new not in edge and new not in snapped}
     obj.data.materials.append(material)
     bind(obj, arm)
     return obj
 
 
 def build_garments(B, arm, gender, bvh):
+    B.cover = {}
     L = landmarks(B)
     keys = list(SPECS[gender]['body_keys'])
     V = B.V
@@ -925,7 +932,7 @@ def build_garments(B, arm, gender, bvh):
         out['top_tee'] = garment(B, arm, 'top_tee', any_of(torso_band(L['hip'] + .02, 9, .06), arms(.38)), .010, fab['top'], keys, cuts=(L['hip'] + .02, None), bvh=bvh, iters=8)
         out['top_long'] = garment(B, arm, 'top_long', any_of(torso_band(L['hip'] + .01, 9, .045), arms(1.9)), .010, fab['top'], keys, cuts=(L['hip'] + .01, None), bvh=bvh, iters=8)
         out['outer_jacket'] = garment(B, arm, 'outer_jacket', any_of(torso_band(L['chest'] - .12, 9, .1, .0), arms(1.85)),
-                                      .016, fab['outer'], keys, bvh=bvh, iters=8)
+                                      .016, fab['outer'], keys, cuts=(L['chest'] - .12, None), bvh=bvh, iters=8)
         out['bottom_shorts'] = garment(B, arm, 'bottom_shorts', legs(L['crotch'] - .09, waist), .006, fab['bottom'], keys, cuts=(L['crotch'] - .09, waist), bvh=bvh, iters=3)
         out['bottom_pants'] = garment(B, arm, 'bottom_pants', legs(L['ankle'] + .035, waist), .010, fab['bottom'], keys, cuts=(L['ankle'] + .035, waist), bvh=bvh, iters=6)
         skirt_faces = B.groups['helper-skirt']
@@ -935,17 +942,18 @@ def build_garments(B, arm, gender, bvh):
         dress_skirt = garment(B, arm, 'dress_skirt', lambda i: L['crotch'] - .2 < V[i].z < waist + .03, .009,
                               fab['dress'], keys, faces=skirt_faces, cuts=(L['crotch'] - .2, None), bvh=bvh, iters=8)
         out['dress_mini'] = join([dress_top, dress_skirt], 'dress_mini')
-        out['shoes_boots'] = garment(B, arm, 'shoes_boots', lambda i: reg[i] == 'leg' and V[i].z < L['knee'] - .07, .007, fab['shoes'], keys, cuts=(None, L['knee'] - .07), bvh=bvh, iters=10)
+        B.cover['dress_mini'] = B.cover.pop('dress_top', set())
+        out['shoes_boots'] = garment(B, arm, 'shoes_boots', lambda i: reg[i] == 'leg' and V[i].z < L['knee'] - .07, .007, fab['shoes'], keys, cuts=(None, L['knee'] - .07), bvh=bvh, iters=24)
     else:
         out['top_tee'] = garment(B, arm, 'top_tee', any_of(torso_band(L['hip'] - .02, 9, .05), arms(.45)), .011, fab['top'], keys, cuts=(L['hip'] - .02, None), bvh=bvh, iters=8)
         out['top_long'] = garment(B, arm, 'top_long', any_of(torso_band(L['hip'] - .02, 9, .035), arms(1.9)), .011, fab['top'], keys, cuts=(L['hip'] - .02, None), bvh=bvh, iters=8)
         out['outer_jacket'] = garment(B, arm, 'outer_jacket', any_of(torso_band(L['hip'] - .05, 9, .09, .0), arms(1.88)),
-                                      .017, fab['outer'], keys, bvh=bvh, iters=8)
+                                      .017, fab['outer'], keys, cuts=(L['hip'] - .05, None), bvh=bvh, iters=8)
         out['bottom_shorts'] = garment(B, arm, 'bottom_shorts', legs(L['knee'] + .06, waist), .007, fab['bottom'], keys, cuts=(L['knee'] + .06, waist), bvh=bvh, iters=3)
         out['bottom_pants'] = garment(B, arm, 'bottom_pants', legs(L['ankle'] + .03, waist), .015, fab['bottom'], keys, cuts=(L['ankle'] + .03, waist), bvh=bvh, iters=8)
-        out['shoes_boots'] = garment(B, arm, 'shoes_boots', lambda i: reg[i] == 'leg' and V[i].z < L['ankle'] + .12, .008, fab['shoes'], keys, cuts=(None, L['ankle'] + .12), bvh=bvh, iters=10)
-    out['shoes_sneakers'] = garment(B, arm, 'shoes_sneakers', lambda i: reg[i] == 'leg' and V[i].z < L['ankle'] + .035, .007,
-                                    mat('Fabric_Sneakers', srgb('#eeeaf4'), rough=.6), keys, cuts=(None, L['ankle'] + .035), bvh=bvh, iters=10)
+        out['shoes_boots'] = garment(B, arm, 'shoes_boots', lambda i: reg[i] == 'leg' and V[i].z < L['ankle'] + .12, .008, fab['shoes'], keys, cuts=(None, L['ankle'] + .12), bvh=bvh, iters=24)
+    out['shoes_sneakers'] = garment(B, arm, 'shoes_sneakers', lambda i: reg[i] == 'leg' and V[i].z < L['ankle'] + .035, .013,
+                                    mat('Fabric_Sneakers', srgb('#eeeaf4'), rough=.6), keys, cuts=(None, L['ankle'] + .035), bvh=bvh, iters=30)
     return out
 
 
@@ -1187,6 +1195,20 @@ def build_animations(arm):
 
 # ---------------------------------------------------------------- export
 
+def write_cover_mask(B, body, names):
+    """Per-vertex bitfield (_MASK): bit k set when garment names[k] fully hides that skin.
+    The engine drops skin triangles hidden by what is worn (no z-fighting, less overdraw)."""
+    attr = body.data.attributes.new('_MASK', 'FLOAT', 'POINT')
+    vals = [0] * len(body.data.vertices)
+    for k, n in enumerate(names):
+        for old in B.cover.get(n, ()):
+            new = B.body_remap.get(old)
+            if new is not None:
+                vals[new] |= 1 << k
+    attr.data.foreach_set('value', [float(v) for v in vals])
+    B.mask_bits = names
+
+
 def build_character(gender):
     reset()
     B = Body(gender)
@@ -1201,6 +1223,7 @@ def build_character(gender):
                                    mat('Lashes', (.01, .01, .012), rough=.6), keys=('Blink',))
     hair = build_hairstyles(B, arm, bvh, gender, hair_texture())
     garments = build_garments(B, arm, gender, bvh)
+    write_cover_mask(B, body, list(garments))
     build_animations(arm)
     return B, arm, parts, hair, garments
 
@@ -1209,7 +1232,7 @@ def export_glb(path):
     kw = dict(filepath=path, export_format='GLB', export_animations=True, export_animation_mode='ACTIONS',
               export_morph=True, export_morph_normal=False, export_skins=True, export_yup=True,
               export_apply=False, export_materials='EXPORT', export_image_format='AUTO',
-              export_force_sampling=True, export_frame_range=False, export_def_bones=False)
+              export_force_sampling=True, export_attributes=True, export_frame_range=False, export_def_bones=False)
     try:
         bpy.ops.export_scene.gltf(**kw, export_vertex_color='ACTIVE')
     except TypeError:
@@ -1222,6 +1245,7 @@ def manifest(gender, hair, garments):
         'gender': gender,
         'hair': {k: [o.name for o in v] for k, v in hair.items()},
         'garments': {k: v.name for k, v in garments.items()},
+        'maskBits': list(garments),
         'bodyKeys': list(SPECS[gender]['body_keys']),
         'faceKeys': list(FACE_KEYS),
         'animations': [a[0] for a in ANIMS],

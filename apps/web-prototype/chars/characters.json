@@ -32,6 +32,18 @@
    "shoes_boots": "shoes_boots",
    "shoes_sneakers": "shoes_sneakers"
   },
+  "maskBits": [
+   "top_crop",
+   "top_tee",
+   "top_long",
+   "outer_jacket",
+   "bottom_shorts",
+   "bottom_pants",
+   "bottom_skirt",
+   "dress_mini",
+   "shoes_boots",
+   "shoes_sneakers"
+  ],
   "bodyKeys": [
    "Slim",
    "Athletic",
@@ -80,6 +92,15 @@
    "shoes_boots": "shoes_boots",
    "shoes_sneakers": "shoes_sneakers"
   },
+  "maskBits": [
+   "top_tee",
+   "top_long",
+   "outer_jacket",
+   "bottom_shorts",
+   "bottom_pants",
+   "shoes_boots",
+   "shoes_sneakers"
+  ],
   "bodyKeys": [
    "Slim",
    "Athletic",

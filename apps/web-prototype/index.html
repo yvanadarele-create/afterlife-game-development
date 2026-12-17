@@ -42,8 +42,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .sw.on{border-color:var(--gold);box-shadow:0 0 0 3px rgba(232,196,106,.4)}
 input[type=text]{width:100%;font:16px Outfit;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.3);color:var(--ink)}
 #cgo{position:fixed;bottom:18px;right:18px;pointer-events:auto;font-size:17px;padding:14px 26px}
-#crotate{position:fixed;bottom:24px;left:calc(min(400px,100%) + 20px);pointer-events:none;font-size:13px;opacity:.7}
-@media(max-width:700px){#cpanel{height:58%;position:absolute;bottom:0;border-right:0;border-top:1px solid var(--line);width:100%}#crotate{display:none}#cgo{bottom:auto;top:14px}}
+#crotate{position:fixed;bottom:24px;left:calc(min(400px,100%) + 20px);pointer-events:none;font-size:13px;opacity:.85}#crotate button{pointer-events:auto}
+@media(max-width:700px){#cpanel{height:58%;position:absolute;bottom:0;border-right:0;border-top:1px solid var(--line);width:100%}#crotate{bottom:auto;top:14px;left:14px;font-size:0}#crotate button{font-size:13px}#cgo{bottom:auto;top:14px}}
 /* hud */
 #hud{position:fixed;inset:0;pointer-events:none;z-index:10}
 .card{background:var(--glass);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
@@ -143,7 +143,7 @@ input[type=text]{width:100%;font:16px Outfit;padding:10px 12px;border-radius:10p
     <div class="sub">Everything here is cosmetic and can be changed later at Atelier Vesper or at home.</div>
     <div id="cfields"></div>
   </div>
-  <div id="crotate">Drag to turn your character</div>
+  <div id="crotate">Drag to turn · scroll to zoom <button class="btn" id="cFace" style="padding:6px 12px;margin-left:8px">Face</button><button class="btn" id="cFull" style="padding:6px 12px;margin-left:6px">Full body</button></div>
   <button class="btn gold" id="cgo">Enter Aurelia</button>
 </div>
 
@@ -278,7 +278,7 @@ const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();
-const camera=new THREE.PerspectiveCamera(58,1,.1,1500);
+const camera=new THREE.PerspectiveCamera(58,1,.2,1500);
 scene.fog=new THREE.Fog('#c9b8ff',120,520);
 const hemi=new THREE.HemisphereLight('#e6e8ff','#5a3f8a',.8);scene.add(hemi);
 const sun=new THREE.DirectionalLight('#fff',1.2);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
@@ -367,7 +367,7 @@ function loadCharacters(){
  if(!THREE.GLTFLoader||!THREE.SkeletonUtils){CHAR.failed=true;return Promise.resolve()}
  const ld=new THREE.GLTFLoader();
  const one=(k,f)=>ld.loadAsync(f).then(g=>{g.scene.traverse(o=>{if(o.geometry)o.geometry.userData.shared=true});CHAR.tpl[k]=g;CHAR.info[k]=measure(g)});
- return Promise.all([one('F','chars/female.glb'),one('M','chars/male.glb')]).then(()=>{CHAR.ready=true}).catch(e=>{console.warn('Character models unavailable, using simple figures.',e);CHAR.failed=true})}
+ return Promise.all([one('F','chars/female.glb'),one('M','chars/male.glb'),fetch('chars/characters.json').then(r=>r.json()).then(j=>{CHAR.man=j})]).then(()=>{CHAR.ready=true}).catch(e=>{console.warn('Character models unavailable, using simple figures.',e);CHAR.failed=true})}
 function measure(g){// head landmarks in bind pose, for accessories
  g.scene.updateMatrixWorld(true);const box=new THREE.Box3(),v=new THREE.Vector3(),eyes=[];
  g.scene.traverse(o=>{if(o.isMesh&&/^Eye_/.test(o.parent.name+o.name)){o.geometry.computeBoundingBox();eyes.push(o.geometry.boundingBox.getCenter(new THREE.Vector3()).applyMatrix4(o.matrixWorld))}});
@@ -401,7 +401,7 @@ function makeChar(L){if(!CHAR.ready)return makeCharLegacy(L);
    if(c)m.color.set(c);m.side=THREE.DoubleSide;if(glow&&(key.startsWith('dress_')||key.startsWith('outer_'))){m.emissive=new THREE.Color(gc[2]);m.emissiveIntensity=.12}}
   o.material=m;mats[mn]=m;
   if(o.morphTargetDictionary){for(const k in keys){const i=o.morphTargetDictionary[k];if(i!==undefined)o.morphTargetInfluences[i]=keys[k]}meshes.push(o)}
-  if(mn==='Skin'&&L.makeup&&L.makeup!=='None')o.geometry=makeupGeo(o.geometry,L.makeup)});
+  if(mn==='Skin'){o.geometry=coveredBody(fr,o.geometry,gl);if(L.makeup&&L.makeup!=='None')o.geometry=makeupGeo(o.geometry,L.makeup)}});
  // accessories ride on the head bone
  const head=model.getObjectByName('head');model.updateMatrixWorld(true);
  const atH=(obj,x,y,z)=>{obj.position.set(x,y,z);model.add(obj);obj.updateMatrixWorld(true);head.attach(obj)};
@@ -416,7 +416,14 @@ function makeChar(L){if(!CHAR.ready)return makeCharLegacy(L);
  for(const k in act)act[k].time=Math.random()*act[k].getClip().duration;
  root.userData={mixer,act,w:{Idle:1,Walk:0,Run:0,Talk:0,Wave:0},meshes,mats,style,blink:1+Math.random()*3,keys,gest:null,gestT:0,talk:false,skinned:true};
  return root}
-function makeupGeo(g,mk){const ng=g.clone();ng.userData={};const c=ng.attributes.color;if(!c)return g;const a=c.array,n=c.itemSize;
+const BODYGEO={};
+function coveredBody(fr,base,worn){// skin hidden under worn garments is not drawn (no z-fighting, less overdraw)
+ const man=CHAR.man&&CHAR.man[fr==='M'?'male':'female'],mask=base.attributes._mask;if(!man||!mask)return base;
+ let bits=0;worn.forEach(n=>{const k=man.maskBits.indexOf(n);if(k>=0)bits|=1<<k});const key=fr+bits;if(BODYGEO[key])return BODYGEO[key];
+ const g=new THREE.BufferGeometry();for(const n in base.attributes)g.setAttribute(n,base.attributes[n]);g.morphAttributes=base.morphAttributes;g.morphTargetsRelative=base.morphTargetsRelative;
+ const src=base.index.array,out=[];for(let i=0;i<src.length;i+=3){const a=src[i],b=src[i+1],c=src[i+2];if((mask.getX(a)&bits)&&(mask.getX(b)&bits)&&(mask.getX(c)&bits))continue;out.push(a,b,c)}
+ g.setIndex(out);g.boundingSphere=base.boundingSphere;g.boundingBox=base.boundingBox;g.userData.shared=true;return BODYGEO[key]=g}
+function makeupGeo(g,mk){if(!g.attributes.color)return g;const ng=new THREE.BufferGeometry();for(const n in g.attributes)ng.setAttribute(n,g.attributes[n]);ng.morphAttributes=g.morphAttributes;ng.morphTargetsRelative=g.morphTargetsRelative;ng.setIndex(g.index);ng.boundingSphere=g.boundingSphere;ng.setAttribute('color',g.attributes.color.clone());ng.userData.shared=true;const c=ng.attributes.color;const a=c.array,n=c.itemSize;
  const lip=mk==='Bold lip'?[.6,.16,.3]:[.86,.42,.48];
  for(let i=0;i<c.count;i++){const k=i*n,gg=a[k+1];const w=clamp((1-gg-.2)/.28,0,1);if(w>0){a[k]=lerp(a[k],lip[0],w);a[k+1]=lerp(a[k+1],lip[1],w);a[k+2]=lerp(a[k+2],lip[2],w)}
   else if(mk==='Soft glow'&&gg<.95&&a[k]>.95){a[k+1]-=.03;a[k+2]-=.02}}
@@ -846,7 +853,7 @@ function guidance(){if(S.main>=MAIN.length)return'You have done what you came he
  return{0:'',1:'Halcyon Residences is to the south-west. Rent a room before night falls.',2:'Café Aurora, to the east. Kai hires anyone willing to work.',3:'Work, save, and eat when you need to. 120 Aur gives you room to breathe.',4:'Lumen Academy, north. Knowledge opens doors that money cannot.',5:'Mira at Market Row needs help. Listen to everyone, including Vasko. Read the ledger on the notice board if you can.',6:'Attend the lessons. Then sit the exam. If you fail, try again tomorrow.',7:'Stay a while. Talk to me. When you are ready, I will show you the Weave.'}[S.main]}
 
 /* ================= PLAYER & INPUT ================= */
-let player=null,mode='title',keys={},yaw=0,pitch=.38,dist=7.5,vel=new THREE.Vector3(),onGround=true,face=0,camT=0;
+let player=null,mode='title',keys={},yaw=0,pitch=.3,dist=4.8,vel=new THREE.Vector3(),onGround=true,face=0,camT=0;
 const ppos=new THREE.Vector3(0,0,22);
 function rebuildPlayer(){if(player){scene.remove(player);disposeTree(player)}player=makeChar(S.look);scene.add(player);player.position.copy(ppos)}
 const SPOTS=[
@@ -878,7 +885,7 @@ cv.addEventListener('pointerdown',e=>{audioInit();drag={id:e.pointerId,x:e.clien
 cv.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;
  if(mode==='creator'){cRot+=dx*.01;return}yaw-=dx*.006;pitch=clamp(pitch+dy*.004,.05,1.15)});
 cv.addEventListener('pointerup',()=>drag=null);cv.addEventListener('pointercancel',()=>drag=null);
-cv.addEventListener('wheel',e=>{dist=clamp(dist+e.deltaY*.01,3,14)},{passive:true});
+cv.addEventListener('wheel',e=>{if(mode==='creator'){cZoom=clamp(cZoom-e.deltaY*.0015,0,1);return}dist=clamp(dist+e.deltaY*.01,3,14)},{passive:true});
 // touch joystick
 const isTouch=matchMedia('(pointer:coarse)').matches;let joy={x:0,y:0,id:null};
 if(isTouch){$('joy').classList.remove('hide');$('tbtns').classList.remove('hide');$('help').classList.add('hide');
@@ -959,7 +966,7 @@ cscene.add(new THREE.HemisphereLight('#f0e8ff','#3a2a70',.5));{const k=new THREE
 {const ped=mesh(new THREE.CylinderGeometry(1.1,1.25,.25,40),SM('#4a3a8a',{roughness:.4}),false);ped.position.y=-.125;cscene.add(ped);const ring=mesh(new THREE.TorusGeometry(1.15,.04,8,60),TM('#fff1c4','#e8c46a',1.2),false);ring.rotation.x=Math.PI/2;cscene.add(ring);
  const bg=mesh(new THREE.SphereGeometry(20,24,16),new THREE.MeshBasicMaterial({color:'#2a1c60',side:THREE.BackSide}),false);cscene.add(bg);
  for(let i=0;i<24;i++){const s=mesh(new THREE.OctahedronGeometry(.025+rnd()*.04,0),TM('#b48cff','#8b6cff',.8),false);s.position.set((rnd()-.5)*9,rnd()*4,-3-rnd()*5);cscene.add(s)}}
-let cChar=null,cRot=0,editing=false;
+let cChar=null,cRot=0,editing=false,cZoom=0,cZoomS=0;
 let CL={name:'',frame:'Feminine',face:'Classic',features:'Natural',species:'Human',body:'Athletic',skin:SKINS[2],hair:'Long flow',hairColor:HAIRC[1],eyes:EYES[3],outfit:'street',acc:'None',makeup:'Soft glow',voice:'Warm',anim:'Confident'};
 function cBuild(){if(cChar){cscene.remove(cChar);disposeTree(cChar)}cChar=makeChar(CL);cscene.add(cChar)}
 function cFields(){const sw=(k,arr)=>`<div class="opts">${arr.map(c=>`<button class="sw${CL[k]===c?' on':''}" style="background:${c}" data-k="${k}" data-v="${c}" aria-label="${k} ${c}"></button>`).join('')}</div>`;
@@ -974,6 +981,7 @@ function cFields(){const sw=(k,arr)=>`<div class="opts">${arr.map(c=>`<button cl
   F('Voice',op('voice',VOICES))+F('Movement style',op('anim',ANIMS));
  $('cfields').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{CL[b.dataset.k]=b.dataset.v;if(b.dataset.k==='species')CL.skin=CL.species==='Aetherian'?'#e4dcff':SKINS[2];if(b.dataset.k==='frame'){const m=CL.frame==='Masculine';CL.hair=m?'Short crop':'Long flow';if(!(m?BODIES_M:BODIES_F).includes(CL.body))CL.body='Athletic';CL.makeup=m?'None':CL.makeup}cFields();cBuild();blipC()});
  const n=$('cName');if(n)n.oninput=()=>CL.name=n.value}
+$('cFace').onclick=()=>{cZoom=1};$('cFull').onclick=()=>{cZoom=0};
 function blipC(){audioInit();if(AC&&soundOn){const t=AC.currentTime;tone(f(76),t,.25,'sine',.06)}}
 function openCreator(edit){editing=!!edit;if(edit)CL=Object.assign({},S.look,{name:S.name});mode='creator';$('title').classList.add('hide');$('hud').classList.add('hide');$('creator').classList.remove('hide');$('cgo').textContent=edit?'Done':'Enter Aurelia';cFields();cBuild()}
 $('cgo').onclick=()=>{audioInit();if(editing){const nm=S.name;S.look=Object.assign({},CL);delete S.look.name;S.name=nm;rebuildPlayer();save();$('creator').classList.add('hide');$('hud').classList.remove('hide');mode='play';return}
@@ -988,7 +996,7 @@ function endIntro(){cineOn=false;$('cine').classList.add('hide');$('cskip').clas
 $('cskip').onclick=endIntro;
 $('bNew').onclick=()=>{audioInit();if(loadSave()){modal(`<h3 style="font-size:20px">Begin a new life?</h3><p>This replaces your saved life in this browser.</p><div class="opts" style="gap:10px"><button class="btn gold" id="mYes">Start over</button><button class="btn" data-close>Keep my life</button></div>`);$('mYes').onclick=()=>{$('modal').classList.add('hide');openCreator(false)}}else openCreator(false)};
 $('bCont').onclick=()=>{audioInit();const d=S||loadSave();if(!d)return;S=d;$('title').classList.add('hide');startWorld();mode='play';$('hud').classList.remove('hide');setTimeout(()=>$('help').classList.add('hide'),15000)};
-$('bAbout').onclick=()=>modal(`<h3 style="font-size:22px;margin-bottom:8px">Development stage 1 of AFTERLIFE</h3><p>This build is a playable slice of The Crown: a third-person 3D district of Aurelia with real systems behind it.</p><b>Working now</b><ul><li>Character creator: origin, body, skin, eyes, hair, makeup, accessories, outfit, voice and movement style</li><li>Third-person movement, running, jumping, camera, touch controls</li><li>Day and night cycle with changing sky, lights and music mood</li><li>Six named characters with schedules, goals, secrets and memories of your choices, plus citizens</li><li>Seven skills that grow from what you do, and skill-combination paths</li><li>Café job with an order-taking mini-game and promotions; academy lessons and an exam</li><li>Money, rent, food, energy, debt, collapse and recovery</li><li>Fashion shop with 10 outfit categories (cosmetic only)</li><li>Main path, a choice-driven side story with five outcomes, and three life chapters</li><li>Saving in this browser</li></ul><b>Not built yet (later stages)</b><ul><li>The other four regions; combat and creatures; businesses you own; property buying; investments; voice acting; multiplayer</li></ul><p style="font-size:14px;opacity:.75">Saves live in this browser only.</p><button class="btn gold" data-close>Close</button>`);
+$('bAbout').onclick=()=>modal(`<h3 style="font-size:22px;margin-bottom:8px">Development stage 1 of AFTERLIFE</h3><p>This build is a playable slice of The Crown: a third-person 3D district of Aurelia with real systems behind it.</p><b>Working now</b><ul><li>Rigged, animated human characters (feminine and masculine frames) with body presets, face shapes, eight hairstyles, modular clothing, makeup, accessories and a 3D preview with zoom</li><li>NPCs blink, smile, wave and talk; locomotion blends idle, walk and run</li><li>Third-person movement, running, jumping, camera, touch controls</li><li>Day and night cycle with changing sky, lights and music mood</li><li>Six named characters with schedules, goals, secrets and memories of your choices, plus citizens</li><li>Seven skills that grow from what you do, and skill-combination paths</li><li>Café job with an order-taking mini-game and promotions; academy lessons and an exam</li><li>Money, rent, food, energy, debt, collapse and recovery</li><li>Fashion shop with 10 outfit categories (cosmetic only)</li><li>Main path, a choice-driven side story with five outcomes, and three life chapters</li><li>Saving in this browser</li></ul><b>Not built yet (later stages)</b><ul><li>The other four regions; combat and creatures; businesses you own; property buying; investments; voice acting; multiplayer</li></ul><p style="font-size:14px;opacity:.75">Saves live in this browser only.</p><button class="btn gold" data-close>Close</button>`);
 $('tM').onclick=()=>{save();mode='title';$('hud').classList.add('hide');$('title').classList.remove('hide');$('bCont').classList.remove('hide');closePanel()};
 $('tJ').onclick=()=>{if(mode==='play'&&!panelOpen)toggleJournal()};
 $('tS').onclick=()=>{audioInit();soundOn=!soundOn;$('tS').textContent=soundOn?'Sound on':'Sound off';if(master)master.gain.value=soundOn?.5:0;if(AC&&AC.state==='suspended')AC.resume()};
@@ -1006,7 +1014,7 @@ function markerTarget(){if(!S||S.main>=MAIN.length)return null;const t=MAIN[S.ma
 function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);T+=dt;
  if(mode==='creator'){const w=innerWidth,h=innerHeight;const wide=w>700;
   if(cChar){cChar.rotation.y=cRot+Math.sin(T*.4)*.25;animChar(cChar,0,dt)}
-  ccam.position.set(0,1.25,4.6);ccam.lookAt(0,1.0,0);
+  cZoomS=lerp(cZoomS,cZoom,clamp(dt*8,0,1));const fy=lerp(.95,1.52,cZoomS),fd=lerp(4.6,1.25,cZoomS);ccam.position.set(0,fy+.2*(1-cZoomS),fd);ccam.lookAt(0,fy-.02,0);
   renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);renderer.setClearColor('#1a1240');renderer.clear();
   if(wide){renderer.setViewport(400,0,w-400,h);renderer.setScissor(400,0,w-400,h)}else{renderer.setViewport(0,h*.58,w,h*.42);renderer.setScissor(0,h*.58,w,h*.42)}
   renderer.setScissorTest(true);renderer.render(cscene,ccam);renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);return}
@@ -1028,7 +1036,7 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.
  else if(mode==='intro'){cineT+=dt;const k=clamp(cineT/11,0,1);const a=lerp(.4,Math.PI*.5+Math.PI,k);const r=lerp(55,9,k*k);camera.position.set(Math.cos(a)*r,lerp(32,3.4,k),Math.sin(a)*r+ppos.z*k*.6);camera.lookAt(lerp(0,ppos.x,k),lerp(5,1.5,k),lerp(0,ppos.z,k));
   const li=Math.floor(cineT/3.4);const ph=cineT%3.4;if(li<CINE.length){$('cineT').textContent=CINE[li];$('cineT').style.opacity=ph<.4?ph/.4:ph>2.8?(3.4-ph)/.6:1}else $('cineT').style.opacity=0;
   if(cineT>11.5)endIntro()}
- else{tgtV.set(ppos.x,ppos.y+1.45,ppos.z);const cp=tmpV.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(-dist).add(tgtV);
+ else{tgtV.set(ppos.x,ppos.y+1.38,ppos.z);const cp=tmpV.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(-dist).add(tgtV);
   if(cp.y<.4)cp.y=.4;camera.position.lerp(cp,clamp(dt*10,0,1));camera.lookAt(tgtV)}
  // hud
  hudT+=dt;if(S&&mode==='play'&&hudT>.25){hudT=0;updateHUD();findNear();if(Math.floor(T)!==lastSec){lastSec=Math.floor(T);checkMain();S.pos=[ppos.x,ppos.z];if(lastSec%20===0)save()}}
