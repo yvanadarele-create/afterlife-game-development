@@ -218,7 +218,9 @@ function makeChar(L){if(!CHAR.ready)return makeCharLegacy(L);
  for(const c of tpl.animations){const a=mixer.clipAction(c);a.play();a.setEffectiveWeight(c.name==='Idle'?1:0);act[c.name]=a}
  const style={Relaxed:.92,Confident:1,Energetic:1.1}[L.anim]||1;
  for(const k in act)act[k].time=Math.random()*act[k].getClip().duration;
- root.userData={mixer,act,w:{Idle:1,Walk:0,Run:0,Talk:0,Wave:0,Jump:0,Land:0},air:false,meshes,mats,style,blink:1+Math.random()*3,keys,gest:null,gestT:0,talk:false,skinned:true};
+ const cl=(CHAR.man&&CHAR.man[fr==='M'?'male':'female']||{}).clips||{};
+ const ref={w:(cl.Walk&&cl.Walk.speed)||1.45,r:(cl.Run&&cl.Run.speed)||3.4};
+ root.userData={mixer,act,w:{Idle:1,Walk:0,Run:0,Talk:0,Wave:0,Jump:0,Land:0},air:false,meshes,mats,style,ref,blink:1+Math.random()*3,keys,gest:null,gestT:0,talk:false,skinned:true};
  return root}
 const BODYGEO={};
 function coveredBody(fr,base,worn){// skin hidden under worn garments is not drawn (no z-fighting, less overdraw)
@@ -243,9 +245,9 @@ function animChar(ch,spd,dt,air){const u=ch.userData;if(!u.skinned)return animCh
  else if(u.gest)tg[u.gest]=1;else if(u.talk)tg.Talk=1;else tg.Idle=1;
  if(u.gest){u.gestT-=dt;if(u.gestT<=0)u.gest=null}
  const k=clamp(dt*(air||u.gest==='Land'?14:7),0,1);for(const n in tg){u.w[n]=lerp(u.w[n]||0,tg[n],k);if(u.act[n])u.act[n].setEffectiveWeight(u.w[n])}
- // clip rates follow ground speed so feet don't slide (Walk ≈1.45 m/s, Run ≈3.4 m/s at 1×)
- if(u.act.Walk)u.act.Walk.timeScale=clamp(spd/1.45,.7,1.8)*u.style;
- if(u.act.Run)u.act.Run.timeScale=clamp(spd/3.4,.85,2.1)*u.style;
+ // clip rates follow ground speed so feet don't slide; each clip's natural speed comes from characters.json
+ if(u.act.Walk)u.act.Walk.timeScale=clamp(spd/u.ref.w,.7,1.8);
+ if(u.act.Run)u.act.Run.timeScale=clamp(spd/u.ref.r,.75,2.1);
  u.mixer.update(dt);
  // blinking + a softer smile while talking
  u.blink-=dt;let b=0;if(u.blink<0){b=clamp(1-Math.abs(u.blink+.07)/.07,0,1);if(u.blink<-.14)u.blink=2+Math.random()*3.5}

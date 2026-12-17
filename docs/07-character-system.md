@@ -67,8 +67,22 @@ MH_DATA=<makehuman>/makehuman/data OUT_DIR=apps/web-prototype/chars python tools
 ```
 The output is `female.glb`, `male.glb` (about 3.3 MB each) and `characters.json`, which lists the hairstyles, garments, morph keys, animations and coverage-mask bits.
 
+Then convert each GLB for the web host: `python tools/glb-to-gltf-json.py apps/web-prototype/chars/female.glb apps/web-prototype/chars/female.gltf.json` (same for male).
+
+### Motion-captured clips from Mixamo
+
+Idle, Walk, Run and Talk can come from Mixamo. `tools/blender/retarget_mixamo.py` copies them onto our rig: it aligns each Mixamo bone's rest direction with ours, transfers rotations frame by frame, scales the hips to our leg length and removes the forward drift of walk and run so the game moves the character. `characters.json` then records each clip's natural ground speed (`clips.Walk.speed`, `clips.Run.speed`), which the game uses to match foot speed to movement speed.
+
+```
+MIXAMO_DIR=<folder with the FBX files, outside the repo> \
+MIXAMO_CLIPS='Idle=Dwarf_Idle.fbx,Walk=Walking.fbx,Run=Running.fbx,Talk=Talking.fbx' \
+MH_DATA=... OUT_DIR=... python tools/blender/build_characters.py all
+```
+Download Mixamo clips as FBX with skin, 30 fps, "In Place" off (the drift is removed here). Clips not listed keep the built-in keyframes (Wave, Jump, Land today). The FBX files are ignored by git: Mixamo's terms allow using the animations in a game but not sharing the raw files.
+
 ## 6. Licensing
 
 - MakeHuman base mesh, targets, skeleton and weights: CC0.
-- MakeHuman BVH animations are AGPL and are **not** used. All clips are original procedural keyframes.
+- MakeHuman BVH animations are AGPL and are **not** used.
+- Idle, Walk, Run and Talk are Mixamo motion capture (free to use in games, royalty-free; the raw files are not redistributed). Wave, Jump and Land are original procedural keyframes.
 - Key art in `docs/art/` and `apps/web-prototype/assets/` was supplied by the project owner.

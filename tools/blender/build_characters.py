@@ -1217,11 +1217,27 @@ ANIMS = [('Idle', 4.0, anim_idle), ('Walk', 1.06, anim_walk), ('Run', .68, anim_
          ('Wave', 2.4, anim_wave), ('Talk', 3.0, anim_talk), ('Jump', .8, anim_jump), ('Land', .45, anim_land)]
 
 
+CLIP_INFO = {}
+
+
 def build_animations(arm):
+    """Hand-made clips, replaced by motion-captured Mixamo clips where MIXAMO_DIR provides them."""
+    import retarget_mixamo
+    mocap = retarget_mixamo.clip_table()
     P = Poser(arm)
     acts = []
+    CLIP_INFO.clear()
     for name, secs, fn in ANIMS:
-        acts.append(bake(arm, P, name, round(secs * FPS), fn(P)))
+        if name in mocap:
+            act, info = retarget_mixamo.retarget(arm, mocap[name], new_action, name,
+                                                 travel=name in ('Walk', 'Run'), trim_last=True)
+            info['source'] = 'mixamo'
+            print('retargeted', name, info)
+        else:
+            act = bake(arm, P, name, round(secs * FPS), fn(P))
+            info = {'secs': secs, 'source': 'built-in'}
+        CLIP_INFO[name] = info
+        acts.append(act)
     arm.animation_data.action = None
     for pb in arm.pose.bones:
         pb.rotation_quaternion = Quaternion()
@@ -1285,6 +1301,7 @@ def manifest(gender, hair, garments):
         'bodyKeys': list(SPECS[gender]['body_keys']),
         'faceKeys': list(FACE_KEYS),
         'animations': [a[0] for a in ANIMS],
+        'clips': dict(CLIP_INFO),
     }
 
 

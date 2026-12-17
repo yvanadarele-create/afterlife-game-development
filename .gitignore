@@ -10,3 +10,8 @@ engine/unreal/**/Intermediate/
 engine/unreal/**/Saved/
 engine/unreal/**/DerivedDataCache/
 .e2e-srv/
+# Mixamo source files: usable inside the game, but Adobe's terms do not allow sharing the raw files
+*.fbx
+assets-src/mixamo/
+__pycache__/
+*.pyc

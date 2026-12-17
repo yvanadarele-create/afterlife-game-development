@@ -66,7 +66,45 @@
    "Talk",
    "Jump",
    "Land"
-  ]
+  ],
+  "clips": {
+   "Idle": {
+    "secs": 7.0,
+    "speed": 0.0,
+    "frames": 210,
+    "source": "mixamo"
+   },
+   "Walk": {
+    "secs": 1.033,
+    "speed": 1.477,
+    "frames": 31,
+    "source": "mixamo"
+   },
+   "Run": {
+    "secs": 0.633,
+    "speed": 5.239,
+    "frames": 19,
+    "source": "mixamo"
+   },
+   "Wave": {
+    "secs": 2.4,
+    "source": "built-in"
+   },
+   "Talk": {
+    "secs": 5.933,
+    "speed": 0.0,
+    "frames": 178,
+    "source": "mixamo"
+   },
+   "Jump": {
+    "secs": 0.8,
+    "source": "built-in"
+   },
+   "Land": {
+    "secs": 0.45,
+    "source": "built-in"
+   }
+  }
  },
  "male": {
   "gender": "male",
@@ -125,6 +163,44 @@
    "Talk",
    "Jump",
    "Land"
-  ]
+  ],
+  "clips": {
+   "Idle": {
+    "secs": 7.0,
+    "speed": 0.0,
+    "frames": 210,
+    "source": "mixamo"
+   },
+   "Walk": {
+    "secs": 1.033,
+    "speed": 1.657,
+    "frames": 31,
+    "source": "mixamo"
+   },
+   "Run": {
+    "secs": 0.633,
+    "speed": 5.877,
+    "frames": 19,
+    "source": "mixamo"
+   },
+   "Wave": {
+    "secs": 2.4,
+    "source": "built-in"
+   },
+   "Talk": {
+    "secs": 5.933,
+    "speed": 0.0,
+    "frames": 178,
+    "source": "mixamo"
+   },
+   "Jump": {
+    "secs": 0.8,
+    "source": "built-in"
+   },
+   "Land": {
+    "secs": 0.45,
+    "source": "built-in"
+   }
+  }
  }
 }
