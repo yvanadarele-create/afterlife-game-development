@@ -66,8 +66,13 @@ await goto(-34,25.6,Math.PI,'shome');ok(await ev(()=>__g.near&&__g.near.k)==='sh
 log('  home choices:',(await btns()).map(x=>x.t).join(' | '));
 await clickBtn(0);ok(await ev(()=>__g.S.freeNights)===3,'checked in with 3 free nights');
 for(let k=0;k<3&&await vis('panel');k++){await p.keyboard.press('Escape');await W(300)}
-// 6 Kai hire + shift
-await goto(34.6,0,Math.PI/2,'scafe');ok(await ev(()=>__g.near&&__g.near.k)==='scafe','at café entrance');await p.keyboard.press('KeyE');await W(500);
+// checking in takes you into your room; walk back out through its door
+await p.waitForFunction(()=>__g.AREA.id==='home',null,{timeout:20000}).catch(()=>{});ok(await ev(()=>__g.AREA.id)==='home','check-in opens your room');await shot('08b_room');
+await goto(0,4.6,0,'shome_exit');await p.keyboard.press('KeyE');await p.waitForFunction(()=>__g.AREA.id==='crown',null,{timeout:20000});ok(true,'left the room');
+// 6 Kai hire + shift: walk into the café, then talk to Kai behind the counter
+await goto(34.6,0,Math.PI/2,'scafe');ok(await ev(()=>__g.near&&__g.near.k)==='scafe','at café entrance');await p.keyboard.press('KeyE');
+await p.waitForFunction(()=>__g.AREA.id==='cafe',null,{timeout:20000});ok(true,'entered the café');await W(1200);
+await goto(0,-1.4,Math.PI,'scafe_counter');ok(await ev(()=>__g.near&&__g.near.k)==='scafe_counter','at the café counter');await p.keyboard.press('KeyE');await W(500);
 log('  café choices:',(await btns()).map(x=>x.t+(x.d?'(off)':'')).join(' | '));
 await clickBtn(0);ok(await ev(()=>__g.S.job.hired),'hired by Kai');log('  Kai:',(await ptxt()).slice(0,100));
 await clickBtn(0);await clickBtn(0);

@@ -109,6 +109,11 @@ input[type=text]{width:100%;font:16px Outfit;padding:10px 12px;border-radius:10p
 body.touch #tools .kb{display:none}
 body.touch #hint{bottom:200px}
 body.touch #prompt{bottom:180px}
+#fade{position:fixed;inset:0;background:#0b0820;opacity:0;pointer-events:none;transition:opacity .22s;z-index:20}#fade.on{opacity:1}
+.wmap{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin:12px 0}
+.wmap .reg{border:1px solid var(--line);border-radius:14px;padding:12px;background:rgba(255,255,255,.04);display:flex;flex-direction:column;gap:4px}
+.wmap .reg i{width:100%;height:46px;border-radius:10px;opacity:.85}.wmap .reg span{font-size:13px;opacity:.8}.wmap .reg em{font-style:normal;font-size:12px;color:var(--gold)}
+.wmap .reg.here{border-color:var(--gold);box-shadow:0 0 18px rgba(232,196,106,.25)}.wmap .reg.later{opacity:.55}
 /* short landscape screens (phones held sideways): keep banner, hint, tracker and touch buttons apart */
 @media(max-height:520px){#mmwrap{display:none}#side{width:236px}#trk{max-height:calc(100vh - 150px);overflow:hidden}#trk .d{display:none}
  #qbanner{top:10px;min-width:0;max-width:min(280px,33vw);padding:8px 14px}#qbanner b{font-size:16px}
@@ -233,6 +238,7 @@ body.touch #prompt{bottom:180px}
   <div id="cbar"><button class="btn" id="cback" data-i18n="ui.back">Back</button><button class="btn gold" id="cgo" data-i18n="cr.go">Enter Aurelia</button></div>
 </div>
 
+<div id="fade"></div>
 <div id="hud" class="hide">
   <div id="stat" class="card">
     <div class="nm" id="hName">—</div>
@@ -243,7 +249,7 @@ body.touch #prompt{bottom:180px}
     <div class="amb" id="hAmb"></div>
   </div>
   <div id="side">
-    <div id="mmwrap" class="card"><canvas id="mm" width="300" height="300" aria-hidden="true"></canvas><span class="lbl" data-i18n="loc.crown">The Crown</span></div>
+    <div id="mmwrap" class="card"><canvas id="mm" width="300" height="300" aria-hidden="true"></canvas><span class="lbl" id="mmLbl">The Crown</span></div>
     <div id="trk" class="card" role="status" aria-live="polite"></div>
   </div>
   <div id="toasts" aria-live="polite"></div>
@@ -254,6 +260,7 @@ body.touch #prompt{bottom:180px}
   <div id="tools">
     <button class="btn" id="tQ"><kbd class="kb" id="kQ">J</kbd><span data-i18n="hud.missions">Missions</span></button>
     <button class="btn" id="tC"><kbd class="kb" id="kC">I</kbd><span data-i18n="hud.character">Character</span></button>
+    <button class="btn" id="tM"><kbd class="kb" id="kM">M</kbd><span data-i18n="hud.map">Map</span></button>
     <button class="btn" id="tP"><kbd class="kb">Esc</kbd><span data-i18n="hud.menu">Menu</span></button>
   </div>
   <div id="joy" class="hide"><i></i></div>
@@ -291,6 +298,7 @@ body.touch #prompt{bottom:180px}
 <script src="locales/fr.js"></script>
 <script src="js/settings.js"></script>
 <script src="js/world.js"></script>
+<script src="js/areas.js"></script>
 <script src="js/game.js"></script>
 </body>
 </html>

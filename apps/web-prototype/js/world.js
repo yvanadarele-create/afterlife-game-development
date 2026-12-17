@@ -243,8 +243,9 @@ function animChar(ch,spd,dt,air){const u=ch.userData;if(!u.skinned)return animCh
  else if(u.gest)tg[u.gest]=1;else if(u.talk)tg.Talk=1;else tg.Idle=1;
  if(u.gest){u.gestT-=dt;if(u.gestT<=0)u.gest=null}
  const k=clamp(dt*(air||u.gest==='Land'?14:7),0,1);for(const n in tg){u.w[n]=lerp(u.w[n]||0,tg[n],k);if(u.act[n])u.act[n].setEffectiveWeight(u.w[n])}
- if(u.act.Walk)u.act.Walk.timeScale=clamp(spd/1.3,.7,2.2)*u.style;
- if(u.act.Run)u.act.Run.timeScale=clamp(.55+spd/7.5,.9,1.7)*u.style;
+ // clip rates follow ground speed so feet don't slide (Walk ≈1.45 m/s, Run ≈3.4 m/s at 1×)
+ if(u.act.Walk)u.act.Walk.timeScale=clamp(spd/1.45,.7,1.8)*u.style;
+ if(u.act.Run)u.act.Run.timeScale=clamp(spd/3.4,.85,2.1)*u.style;
  u.mixer.update(dt);
  // blinking + a softer smile while talking
  u.blink-=dt;let b=0;if(u.blink<0){b=clamp(1-Math.abs(u.blink+.07)/.07,0,1);if(u.blink<-.14)u.blink=2+Math.random()*3.5}
@@ -415,15 +416,19 @@ const NPCS={
  seren:{name:'Seren Ashveil',look:{frame:'Feminine',species:'Aetherian',body:'Slim',skin:'#e4dcff',hair:'Long flow',hairColor:'#eef0ff',eyes:'#8a4fd8',outfit:'celest',acc:'Halo circlet',makeup:'Soft glow',anim:'Relaxed'},
   sched:h=>!S.flags.welcomed?[0,9.5]:(h>=9&&h<12)?[3.5,-35.5]:(h>=6&&h<23)?[1.5,9.4]:null},
  kai:{name:'Kai Moreno',look:{frame:'Masculine',species:'Human',body:'Athletic',skin:'#b97a56',hair:'Short crop',hairColor:'#1b1420',eyes:'#5a3a22',outfit:'barista',acc:'None',makeup:'None',anim:'Energetic'},
-  sched:h=>h>=6&&h<21?[35,3.8]:null},
+  sched:h=>h>=6&&h<21?[0,-6.2,'cafe']:null},
  lio:{name:'Lio Vance',look:{frame:'Masculine',species:'Human',body:'Athletic',skin:'#f6c9a8',hair:'Textured',hairColor:'#f2d27a',eyes:'#2f6fd6',outfit:'scholar',acc:'None',makeup:'None',anim:'Confident'},
-  sched:h=>h>=8&&h<13?[-4,-35.6]:h>=13&&h<18?[33.5,-6.5]:h>=18&&h<22?[-9.5,-1]:null},
+  sched:h=>h>=8&&h<13?[6,3,'academy']:h>=13&&h<18?[33.5,-6.5]:h>=18&&h<22?[-9.5,-1]:null},
  mira:{name:'Mira Okoye',look:{frame:'Feminine',species:'Human',body:'Curvy',skin:'#64402a',hair:'Twin buns',hairColor:'#1b1420',eyes:'#d9a53a',outfit:'kitchen',acc:'Gold earrings',makeup:'Soft glow',anim:'Energetic'},
   sched:h=>h>=8&&h<19?[40,30.2]:null},
  vasko:{name:'Vasko Drel',look:{frame:'Masculine',species:'Human',body:'Broad',skin:'#e0a982',hair:'Short crop',hairColor:'#4a2c1d',eyes:'#2f9e63',outfit:'merchant',acc:'Gold earrings',makeup:'None',anim:'Confident'},
   sched:h=>h>=9&&h<20?[28.5,30.2]:null},
  nova:{name:'Nova Sinclair',look:{frame:'Feminine',species:'Human',body:'Slim',skin:'#93603d',hair:'Soft bob',hairColor:'#e0679a',eyes:'#8a4fd8',outfit:'luxe',acc:'Gold earrings',makeup:'Bold lip',anim:'Confident'},
-  sched:h=>h>=10&&h<20?[-35,3.8]:null}
+  sched:h=>h>=10&&h<20?[0,-7.5,'atelier']:null},
+ tamsin:{name:'Tamsin Reed',look:{frame:'Feminine',species:'Human',body:'Athletic',skin:'#c08259',hair:'High pony',hairColor:'#a8652f',eyes:'#2f9e63',outfit:'ranger',acc:'None',makeup:'None',anim:'Energetic'},
+  sched:h=>h>=6&&h<20?[24,-19,'verdant']:h>=20&&h<23?[24,11,'verdant']:null},
+ marisol:{name:'Marisol Vey',look:{frame:'Feminine',species:'Human',body:'Athletic',skin:'#93603d',hair:'Long flow',hairColor:'#1b1420',eyes:'#5a3a22',outfit:'sport',acc:'Gold earrings',makeup:'Soft glow',anim:'Relaxed'},
+  sched:h=>h>=8&&h<21?[6,-21.5,'azure']:null}
 };
 const npcF=(id,f)=>t('npc.'+id+'.'+f);
 const npcObj={};

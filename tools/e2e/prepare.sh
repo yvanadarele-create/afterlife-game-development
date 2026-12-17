@@ -14,7 +14,7 @@ cat > "$OUT/hook.js" <<'H'
 window.__g={get S(){return S},set S(v){S=v},CHAR,npcObj,get player(){return player},ppos,vel,get mode(){return mode},
  get onGround(){return onGround},get yaw(){return yaw},setYaw:v=>{yaw=v},get near(){return near},
  tp:(x,z,f)=>{ppos.set(x,0,z);vel.set(0,0,0);if(f!=null)face=f},get face(){return face},sched,
- I18N,SET,QUESTS,curQ,curObj,get camCur(){return camCur},get T(){return T},camera,scene,save,
+ I18N,SET,QUESTS,curQ,curObj,get AREA(){return AREA},enterArea,targetPos,SPOTS,AREAS,get camCur(){return camCur},get T(){return T},camera,scene,save,
  tutCur:()=>typeof tutCur==='function'?tutCur():null,errs:[],miss:[]};
 const _w=console.warn;console.warn=(...a)=>{__g.miss.push(a.join(' '));_w(...a)};
 H

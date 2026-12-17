@@ -2,9 +2,9 @@
    Keys are bound by physical position (KeyboardEvent.code), so WASD becomes ZQSD on a French
    AZERTY keyboard automatically, and the labels shown to the player follow their layout. */
 const SETTINGS_KEY='afterlife.settings.v1';
-const ACTIONS=['forward','back','left','right','run','jump','interact','quests','character'];
+const ACTIONS=['forward','back','left','right','run','walk','jump','interact','quests','character','map'];
 const DEFAULT_BINDS={forward:['KeyW','ArrowUp'],back:['KeyS','ArrowDown'],left:['KeyA','ArrowLeft'],right:['KeyD','ArrowRight'],
- run:['ShiftLeft','ShiftRight'],jump:['Space'],interact:['KeyE','Enter'],quests:['KeyJ'],character:['KeyI']};
+ run:['ShiftLeft','ShiftRight'],jump:['Space'],interact:['KeyE','Enter'],quests:['KeyJ'],character:['KeyI'],walk:['KeyC'],map:['KeyM']};
 const SET_DEFAULTS={lang:null,sens:1,invertY:false,camDist:4.6,master:.8,music:.55,sfx:.8,textSize:'m',hints:true,toggleRun:false,textSpeed:'normal',glow:true,trackerMin:false,binds:{}};
 const SET=(()=>{let s={};try{s=JSON.parse(localStorage.getItem(SETTINGS_KEY))||{}}catch(e){}return Object.assign({},SET_DEFAULTS,s,{binds:Object.assign({},s.binds||{})})})();
 function saveSettings(){try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(SET))}catch(e){}}

@@ -40,7 +40,7 @@ each(['street', 'casual', 'sport', 'beach', 'formal', 'ranger', 'luxe', 'royal',
 each(['designer', 'inventor', 'leader', 'explorer', 'weaver'], k => add('path.' + k, `path.${k}.d`));
 each(['academy', 'cafe', 'atelier', 'home', 'market', 'gate'], k => add('loc.' + k, `loc.${k}.sub`));
 each(['academy', 'cafe', 'atelier', 'home', 'board', 'gate', 'fountain'], k => add('spot.' + k, 'loc.' + k));
-each(['seren', 'kai', 'lio', 'mira', 'vasko', 'nova'], id => each(['role', 'persona', 'goal', 'values', 'secret'], f => add(`npc.${id}.${f}`)));
+each(['seren', 'kai', 'lio', 'mira', 'vasko', 'nova', 'tamsin', 'marisol'], id => each(['role', 'persona', 'goal', 'values', 'secret'], f => add(`npc.${id}.${f}`)));
 each(['cooperate', 'expose', 'fair', 'exploit', 'walked'], k => add('food.' + k, 'mira.g.' + k, 'food.short.' + k));
 each(['cert', 'fed', 'exposed', 'fair', 'exploit'], k => add('rep.' + k));
 each(['key', 'apron', 'seal', 'cert', 'ledger', 'needle'], k => add('item.' + k, `item.${k}.d`));
@@ -48,7 +48,7 @@ each(['missions', 'character', 'inventory', 'skills', 'people', 'memories'], k =
 each(['general', 'controls', 'audio', 'graphics', 'language', 'textSize', 'hints', 'textSpeed', 'subtitles', 'sens', 'invertY', 'toggleRun', 'camDist', 'master', 'music', 'sfx', 'glow'], k => add('set.' + k));
 each(['s', 'm', 'l', 'xl'], k => add('set.ts.' + k));
 each(['instant', 'fast', 'normal'], k => add('set.tsp.' + k));
-each(['forward', 'back', 'left', 'right', 'run', 'jump', 'interact', 'quests', 'character', 'pause'], k => add('act.' + k));
+each(['forward', 'back', 'left', 'right', 'run', 'jump', 'interact', 'quests', 'character', 'pause', 'walk', 'map'], k => add('act.' + k));
 each(['space', 'enter', 'shift', 'ctrl', 'alt', 'tab', 'esc', 'backspace', 'caps'], k => add('key.' + k));
 each(['move', 'look', 'run', 'talk', 'quests', 'char', 'jump'], k => add('hint.' + k, `hint.${k}.touch`));
 each(['species', 'frame', 'body', 'face', 'features', 'skin', 'eyes', 'hair', 'hairColor', 'makeup', 'acc', 'outfit', 'voice', 'anim'], k => add('cr.' + k));
@@ -58,6 +58,13 @@ for (const c in OPT) OPT[c].forEach(v => add(`opt.${c}.${v}`));
 const AMB = ['fortune', 'creator', 'explorer', 'scholar', 'leader', 'icon', 'peace'];
 each(AMB, a => add('amb.' + a, `amb.${a}.d`, `amb.${a}.goal`, 'seren.w4.' + a));
 each([0, 1, 2], i => add('seren.w2.' + i));
+// areas: interior and region spots, region landmarks, world map, region citizens
+each(['counter', 'desk', 'lecture', 'library', 'mirror', 'bed', 'wardrobe', 'kitchen', 'exit', 'v_dock', 'a_dock', 'elder', 'village', 'windmill', 'greenhouse', 'beachbar', 'lighthouse', 'lagoon', 'cove'], k => add('spot.' + k));
+each(['elder', 'village', 'windmill', 'greenhouse', 'beachbar', 'lighthouse', 'cove', 'dock'], k => add('loc.' + k, `loc.${k}.sub`));
+each(['crown', 'verdant', 'azure', 'ash', 'celestial', 'lagoon'], k => add('loc.' + k));
+each(['crown', 'verdant', 'azure', 'ash', 'celestial'], k => add('map.' + k));
+each(['verdant', 'azure'], r => each([0, 1, 2, 3], i => add(`cit.${r}.${i}`)));
+add('toast.walkOn', 'toast.walkOff');
 const Q = { welcome: ['talk'], first: ['checkin', 'job', 'shift'], footing: ['save'], lumen: ['enroll'], bread: ['mira', 'resolve'], exam: ['lessons', 'pass'], weave: ['bond', 'ask'] };
 for (const q in Q) { add(`q.${q}.t`, `q.${q}.d`, `q.${q}.r`, 'guide.' + q); Q[q].forEach(o => add(`q.${q}.o.${o}`)); }
 // prefixes that are only completed at runtime are not keys themselves
