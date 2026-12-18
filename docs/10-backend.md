@@ -1,6 +1,6 @@
 # 10 — Backend: cloud saves, feedback, health
 
-Status: **working and tested** (locally in a browser and with unit tests). Live on Vercel once a deployment with the Blob store's token is ready (see "Checking it live").
+Status: **working, tested and live.** Tested locally in a browser (EN and FR) and with unit tests. Live on Vercel since 18 Dec 2026: `/api/health?check=1` returned `"storage":"verified"`.
 
 ## What it is
 
