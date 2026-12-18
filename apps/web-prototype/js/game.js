@@ -17,7 +17,7 @@ function migrate(d){if(!d)return null;
 const lvl=x=>Math.floor(Math.sqrt(x/12));
 const hour=()=>S.min/60;
 const fmtT=()=>{const h=Math.floor(S.min/60),m=Math.floor(S.min%60);return t('time.fmt',{d:S.day,hm:`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`})};
-function save(){if(!S)return;try{localStorage.setItem(SAVE,JSON.stringify(S));const s=$('saved');s.style.opacity=.85;clearTimeout(save.tm);save.tm=setTimeout(()=>s.style.opacity=0,1400)}catch(e){toast(t('err.save'),'bad')}}
+function save(){if(!S)return;try{localStorage.setItem(SAVE,JSON.stringify(S));if(typeof cloudAfterSave==='function')cloudAfterSave();const s=$('saved');s.style.opacity=.85;clearTimeout(save.tm);save.tm=setTimeout(()=>s.style.opacity=0,1400)}catch(e){toast(t('err.save'),'bad')}}
 function loadSave(){try{return migrate(JSON.parse(localStorage.getItem(SAVE)))}catch(e){return null}}
 hot&&hot.snapshot&&hot.snapshot(()=>({S,mode}));
 const first=id=>NPCS[id].name.split(' ')[0];
@@ -698,7 +698,7 @@ function setLang(l){SET.lang=l;saveSettings();I18N.set(l)}
 function langModal(firstRun){modal(`<h3>${esc(t('lang.title'))}</h3><p>${esc(t('lang.sub'))}</p><div class="lang">${I18N.LANGS.map(L=>`<button class="btn${I18N.lang===L.id?' gold':''}" data-l="${L.id}"><span style="font-size:24px">${L.flag}</span>${L.name}</button>`).join('')}</div>`,{locked:firstRun});
  $('mbox').querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{setLang(b.dataset.l);modal.locked=false;closeModal()})}
 function creditsModal(){const li=(p,n)=>Array.from({length:n},(_,i)=>`<li>${esc(t(p+i))}</li>`).join('');
- modal(`<h3>${esc(t('cred.title'))}</h3><p>${esc(t('cred.p'))}</p><b>${esc(t('cred.tech'))}</b><ul>${li('cred.t.',5)}</ul><b>${esc(t('about.works'))}</b><ul>${li('about.w.',10)}</ul><b>${esc(t('about.later'))}</b><ul>${li('about.l.',4)}</ul><p style="font-size:14px;opacity:.75">${esc(t('about.saves'))}</p><button class="btn gold" data-close>${esc(t('ui.close'))}</button>`)}
+ modal(`<h3>${esc(t('cred.title'))}</h3><p>${esc(t('cred.p'))}</p><b>${esc(t('cred.tech'))}</b><ul>${li('cred.t.',6)}</ul><b>${esc(t('about.works'))}</b><ul>${li('about.w.',10)}</ul><b>${esc(t('about.later'))}</b><ul>${li('about.l.',4)}</ul><p style="font-size:14px;opacity:.75">${esc(t('about.saves'))}</p><button class="btn gold" data-close>${esc(t('ui.close'))}</button>`)}
 
 /* ================= CREATOR ================= */
 const cscene=new THREE.Scene();cscene.background=new THREE.Color('#1a1240');cscene.fog=new THREE.Fog('#1a1240',8,30);

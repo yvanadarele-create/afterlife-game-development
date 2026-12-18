@@ -44,6 +44,9 @@ each(['seren', 'kai', 'lio', 'mira', 'vasko', 'nova', 'tamsin', 'marisol'], id =
 each(['cooperate', 'expose', 'fair', 'exploit', 'walked'], k => add('food.' + k, 'mira.g.' + k, 'food.short.' + k));
 each(['cert', 'fed', 'exposed', 'fair', 'exploit'], k => add('rep.' + k));
 each(['key', 'apron', 'seal', 'cert', 'ledger', 'needle'], k => add('item.' + k, `item.${k}.d`));
+each(['big', 'slow', 'up', 'net', 'code', 'none', 'broken'], k => add('cloud.err.' + k));
+each(['bug', 'idea', 'other'], k => add('fb.kind.' + k));
+add('cred.t.5');
 each(['missions', 'character', 'inventory', 'skills', 'people', 'memories'], k => add('j.' + k));
 each(['general', 'controls', 'audio', 'graphics', 'language', 'textSize', 'hints', 'textSpeed', 'subtitles', 'sens', 'invertY', 'toggleRun', 'camDist', 'master', 'music', 'sfx', 'glow'], k => add('set.' + k));
 each(['s', 'm', 'l', 'xl'], k => add('set.ts.' + k));

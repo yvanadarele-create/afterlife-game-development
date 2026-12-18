@@ -6,7 +6,7 @@
   "type": "module",
   "license": "UNLICENSED",
   "scripts": {
-    "test": "node --test packages/core/test/*.test.js packages/services/test/*.test.js",
+    "test": "node --test packages/core/test/*.test.js packages/services/test/*.test.js tests/*.test.js",
     "validate": "node tools/validate-content.mjs",
     "locales": "node tools/check-locales.mjs",
     "scripts": "node tools/check-scripts.mjs",

@@ -1,0 +1,10 @@
+{
+  "name": "afterlife-web",
+  "private": true,
+  "type": "module",
+  "description": "AFTERLIFE web build: static game client plus Vercel Functions in api/ (health, cloud saves, feedback).",
+  "dependencies": {
+    "@vercel/blob": "^3.0.0"
+  },
+  "engines": { "node": ">=20" }
+}
