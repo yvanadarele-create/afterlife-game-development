@@ -268,6 +268,87 @@ function cottage(A,x,z,ry,wall,roof,w=5,d=4.4){const g=new THREE.Group();g.posit
  A.spots={dock:[-78.5,0],beachbar:[0,-23],lighthouse:[66.5,-8],lagoon:[0,-15.5],cove:[33,44]};A.arrive=[-76,0,Math.PI/2];
  A.citizens={n:7,area:()=>{const a=Math.random()*6.28,r=40+Math.random()*12;return [Math.cos(a)*r,22+Math.sin(a)*r*.9]},outfits:['beach','sport','casual','street']}}
 
+/* ---------- The Crown's Skybridge to the Prism Quarter (east edge, behind Café Aurora) ---------- */
+{const A=AREAS.crown;const bm=new THREE.MeshStandardMaterial({color:'#e8e2ff',metalness:.4,roughness:.25,emissive:'#b48cff',emissiveIntensity:.25});
+ add(A,mesh(new THREE.BoxGeometry(180,.6,7),bm,false,true),158,-.3,0);
+ for(const z of[-3.4,3.4])add(A,mesh(new THREE.BoxGeometry(180,.12,.12),GOLD,false),158,1.1,z);
+ const arch=add(A,mesh(new THREE.TorusGeometry(4.2,.3,8,32,Math.PI),GOLD,false),68,0,0);arch.rotation.y=Math.PI/2;
+ const sg=labelSprite(t('loc.bridge'),t('loc.bridge.sub'));sg.position.set(67,6.5,0);sg.scale.set(6,1.5,1);sg.userData.k='bridge';A.g.add(sg);SIGNS.push(sg);
+ const far=new THREE.Group();far.position.set(300,-6,0);for(let i=0;i<9;i++)far.add(mesh(new THREE.BoxGeometry(8,30+Math.random()*50,8),TM('#b9c6ff','#7a8cff',.3),false).translateX((Math.random()-.5)*60).translateZ((Math.random()-.5)*60).translateY(20));A.g.add(far)}
+
+/* ================= THE PRISM QUARTER ================= */
+/* A second city district, east of The Crown across the Skybridge: shops, a salon, a gym, a food
+   court, lofts to move into and a courier depot whose deliveries send you running across both
+   districts. Everything here is reached on foot, so the city feels like one place. */
+{const A=newArea('prism',{});
+ island(A,100,'#5a4f86','#6a5aa8','#3a2f6a',rep(checker('#4c4278','#544a84',2),40,40));
+ seed=517;
+ const road=new THREE.MeshLambertMaterial({color:'#2e2850'}),walk=new THREE.MeshLambertMaterial({color:'#8f84c4'});
+ const flat=(w,d,m,x,z,y=.02)=>{const f=add(A,mesh(new THREE.PlaneGeometry(w,d),m,false,true),x,y,z);f.rotation.x=-Math.PI/2;return f};
+ flat(190,12,road,0,0);flat(12,150,road,0,0,.021);
+ for(const z of[-7.5,7.5])flat(190,3,walk,0,z,.03);for(const x of[-7.5,7.5])flat(3,150,walk,x,0,.031);
+ // lane markings glow at night
+ const laneM=TM('#ffe9a8','#ffd76a',.6);NIGHT_MATS.push({m:laneM,d:.3,n:1.4});
+ for(let x=-90;x<=90;x+=8)if(Math.abs(x)>9)flat(3,.25,laneM,x,0,.035);
+ // a tower: glass with lit windows, gold crown; blocks movement
+ function tower(x,z,w,d,h,col){const tx=winTex();tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.repeat.set(Math.max(1,w/7),Math.max(1,h/12));
+  const m=new THREE.MeshStandardMaterial({color:col,metalness:.5,roughness:.2,emissive:'#ffffff',emissiveMap:tx,emissiveIntensity:.3});WINM.push(m);
+  add(A,mesh(new THREE.BoxGeometry(w,h,d),m,true,false),x,h/2,z);add(A,mesh(new THREE.BoxGeometry(w+.6,.6,d+.6),GOLD,false),x,h,z);aBox(A,x-w/2,x+w/2,z-d/2,z+d/2,h)}
+ // a shop front: box, glowing door, awning and a sign; returns the spot in front of the door
+ function shop(k,x,z,w,d,h,col,aw,face){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=face;A.g.add(g);
+  g.add(mesh(new THREE.BoxGeometry(w,h,d),SM(col),true,true).translateY(h/2));
+  g.add(mesh(new THREE.BoxGeometry(w*.8,2.2,.1),new THREE.MeshStandardMaterial({color:'#bfeaff',transparent:true,opacity:.55,emissive:'#7fd0ff',emissiveIntensity:.35}),false).translateY(2.2).translateZ(d/2+.02));
+  g.add(mesh(new THREE.PlaneGeometry(2.2,3),TM('#fff4cf','#ffd98a',1.1),false).translateY(1.5).translateZ(d/2+.06));
+  const a=mesh(new THREE.BoxGeometry(w*.9,.15,2),TM(aw),true);a.position.set(0,3.6,d/2+1);a.rotation.x=.18;g.add(a);
+  const sg=labelSprite(t('loc.'+k),t('loc.'+k+'.sub'));sg.position.set(0,h+1.6,d/2);sg.scale.set(6,1.5,1);sg.userData.k=k;g.add(sg);SIGNS.push(sg);
+  const c=Math.cos(face),sn=Math.sin(face),hw=Math.abs(c)*w/2+Math.abs(sn)*d/2,hd=Math.abs(sn)*w/2+Math.abs(c)*d/2;aBox(A,x-hw,x+hw,z-hd,z+hd,h);
+  return [x+sn*(d/2+2.2),z+c*(d/2+2.2)]}
+ const sp={};
+ // north side of the boulevard (doors face south, toward the road)
+ sp.boutique=shop('boutique',-58,-17,14,9,7,'#f6e9ff','#ff8ac0',0);
+ sp.salon=shop('salon',-30,-17,11,9,6,'#ffe9f4','#c98aff',0);
+ sp.gym=shop('gym',30,-17,14,10,7,'#e6f4ff','#3ec6e0',0);
+ // south side (doors face north)
+ sp.depot=shop('depot',-58,17,14,9,6,'#fff3dc','#e8a04a',Math.PI);
+ sp.lofts=shop('lofts',58,-17,12,10,9,'#ece8ff','#e8c46a',0);
+ tower(58,-30,14,12,46,'#b9c6ff');// the lofts rise behind their lobby
+ // food court: an open market roof with stalls and tables
+ {const x=-24,z=22;add(A,mesh(new THREE.BoxGeometry(18,.3,12),TM('#e8c46a','#ffd76a',.2),true),x,5.2,z);
+  for(const [dx,dz] of [[-8.6,-5.6],[8.6,-5.6],[-8.6,5.6],[8.6,5.6]]){add(A,mesh(new THREE.CylinderGeometry(.2,.2,5.2,8),GOLD,true),x+dx,2.6,z+dz);aCirc(A,x+dx,z+dz,.3,5)}
+  const stallC=['#ff8a7a','#3ec6e0','#ffd76a','#9b5de5'];
+  for(let i=0;i<4;i++){add(A,mesh(new THREE.BoxGeometry(3.4,1.1,1.4),SM(stallC[i]),true,true),x-6+i*4,.55,z+4.4);}aBox(A,x-8,x+8,z+3.6,z+5.2,1.2);
+  for(let i=0;i<3;i++){add(A,mesh(new THREE.CylinderGeometry(.9,.9,.08,16),MARBLE,true),x-5+i*5,.95,z-1);add(A,mesh(new THREE.CylinderGeometry(.08,.08,.9,6),GOLD,false),x-5+i*5,.45,z-1);aCirc(A,x-5+i*5,z-1,.9,1)}
+  const sg=labelSprite(t('loc.foodcourt'),t('loc.foodcourt.sub'));sg.position.set(x,7,z);sg.scale.set(6,1.5,1);sg.userData.k='foodcourt';A.g.add(sg);SIGNS.push(sg);sp.foodcourt=[x,z-4.2]}
+ // the park: grass, a pond, trees and benches
+ {const px=34,pz=34;const gr=flat(44,34,new THREE.MeshLambertMaterial({color:'#bdbdbd',map:rep(noiseTex('#5aa866',['#4a9658','#7cc888','#e07ab8'],900),6,6)}),px,pz,.025);
+  const pond=add(A,mesh(new THREE.CircleGeometry(6,40),new THREE.MeshStandardMaterial({color:'#3ab0d8',emissive:'#1a6a90',emissiveIntensity:.2,roughness:.1,transparent:true,opacity:.9}),false,true),px+6,.05,pz+4);pond.rotation.x=-Math.PI/2;aCirc(A,px+6,pz+4,5.6,.4);A.water=pond.material;
+  const tr=[],cn=[];for(let i=0;i<16;i++){const x=px-19+rnd()*38,z=pz-14+rnd()*28;if(Math.hypot(x-px-6,z-pz-4)<8||Math.abs(z-pz)<2)continue;tr.push([x,1.6,z,1]);cn.push([x,4,z,1.6+rnd()*.5]);aCirc(A,x,z,.5,6)}
+  instanced(A,new THREE.CylinderGeometry(.28,.4,3.2,6),TM('#7a5a6a'),tr);instanced(A,new THREE.IcosahedronGeometry(1.4,0),TM('#ffc6ea','#ff9ad5',.15),cn);
+  for(let i=0;i<4;i++){const b=add(A,mesh(new THREE.BoxGeometry(2.2,.15,.6),SM('#b98a5a'),true),px-12+i*7,.55,pz-6);aBox(A,px-13.1+i*7,px-10.9+i*7,pz-6.3,pz-5.7,.7)}
+  const sg=labelSprite(t('loc.park'),t('loc.park.sub'));sg.position.set(px,5,pz-10);sg.scale.set(6,1.5,1);sg.userData.k='park';A.g.add(sg);SIGNS.push(sg);sp.park=[px-6,pz-6]}
+ // the Prism: a holographic landmark in the central plaza
+ {const pm=TM('#e9dcff','#b48cff',1.1);NIGHT_MATS.push({m:pm,d:.8,n:1.8});
+  const pr=add(A,mesh(new THREE.OctahedronGeometry(2.6,0),pm,true),0,6,0);pr.scale.y=1.6;A.prism=pr;
+  add(A,mesh(new THREE.CylinderGeometry(3.4,3.8,.8,32),MARBLE,true,true),0,.4,0);add(A,mesh(new THREE.TorusGeometry(3.6,.12,8,48),GOLD,false).rotateX(Math.PI/2),0,.82,0);aCirc(A,0,0,3.8,1);
+  const sg=labelSprite(t('loc.prismplaza'),t('loc.prismplaza.sub'));sg.position.set(0,12,0);sg.scale.set(6,1.5,1);sg.userData.k='prismplaza';A.g.add(sg);SIGNS.push(sg);sp.prismplaza=[0,5.2]}
+ // skyline: towers around the edge, kept off the roads
+ const TC=['#c9b8ff','#9fb4ff','#ffc6ea','#bfe3ff','#d8ccff'];
+ for(let i=0;i<22;i++){const a=i/22*Math.PI*2+.07,r=80+rnd()*10,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(z)<12||Math.abs(x)<12)continue;tower(x,z,8+rnd()*8,8+rnd()*8,24+rnd()*50,pick(TC))}
+ for(const [x,z] of [[-82,-40],[82,40],[-40,-60],[40,60],[-88,30],[88,-30]])tower(x,z,9,9,30+rnd()*30,pick(TC));
+ // street lamps
+ const lampM=TM('#fff4cf','#ffd98a',1.2);NIGHT_MATS.push({m:lampM,d:.4,n:1.8});
+ for(let x=-84;x<=84;x+=14){if(Math.abs(x)<10)continue;for(const z of[-10,10]){add(A,mesh(new THREE.CylinderGeometry(.07,.09,4,6),GOLD,false),x,2,z);add(A,mesh(new THREE.SphereGeometry(.3,10,8),lampM,false),x,4.1,z);aCirc(A,x,z,.2,4)}}
+ // the Skybridge back to The Crown, on the west edge
+ {const bm=new THREE.MeshStandardMaterial({color:'#e8e2ff',metalness:.4,roughness:.25,emissive:'#b48cff',emissiveIntensity:.25});
+  add(A,mesh(new THREE.BoxGeometry(160,.6,7),bm,false,true),-178,-.3,0);
+  for(const z of[-3.4,3.4])add(A,mesh(new THREE.BoxGeometry(160,.12,.12),GOLD,false),-178,1.1,z);
+  const arch=add(A,mesh(new THREE.TorusGeometry(4.2,.3,8,32,Math.PI),GOLD,false),-97,0,0);arch.rotation.y=Math.PI/2;
+  const sg=labelSprite(t('loc.p_bridge'),t('loc.p_bridge.sub'));sg.position.set(-96,6.5,0);sg.scale.set(6,1.5,1);sg.userData.k='p_bridge';A.g.add(sg);SIGNS.push(sg)}
+ A.clamp=p=>{const r=Math.hypot(p.x,p.z);const lim=p.x<-90&&Math.abs(p.z)<3.2?99.5:98;if(r>lim){p.x*=lim/r;p.z*=lim/r}};
+ sp.p_bridge=[-95.5,0];
+ A.spots=sp;A.arrive=[-92,0,Math.PI/2];
+ A.citizens={n:10,area:()=>{const x=(Math.random()-.5)*150,z=(Math.random()<.5?-1:1)*(8.5+Math.random()*1.5);return Math.random()<.35?[34+(Math.random()-.5)*30,34+(Math.random()-.5)*20]:[x,z]},outfits:['city','summer','layered','boho','studio','street','casual']}}
+
 /* ---------- distant views: other islands seen from where you are ---------- */
 function farIsland(top,x,z,s,extra){const g=new THREE.Group();g.position.set(x,-20,z);g.scale.setScalar(s);
  g.add(mesh(new THREE.CylinderGeometry(30,26,4,24),TM(top),false));g.add(mesh(new THREE.ConeGeometry(26,30,16),TM('#7a6aa8'),false).rotateX(Math.PI).translateY(17));if(extra)extra(g);scene.add(g);return g}
@@ -277,7 +358,7 @@ const VISTA={
  crown:farIsland('#d9d2ee',0,-380,1.6,g=>{for(let i=0;i<10;i++)g.add(mesh(new THREE.BoxGeometry(4,20+Math.random()*40,4),TM('#9fb4ff','#7a8cff',.3),false).translateX((Math.random()-.5)*40).translateZ((Math.random()-.5)*40).translateY(15))}),
  ash:farIsland('#a85a4a',360,180,1.2,g=>{g.add(mesh(new THREE.ConeGeometry(14,26,10),TM('#5a3a3a','#ff6a3a',.3),false).translateY(14))}),
  celestial:farIsland('#cfc4ff',-300,260,1.1,g=>{g.add(mesh(new THREE.OctahedronGeometry(10,0),TM('#e9dcff','#b48cff',1.2),false).translateY(26))})};
-const VISTA_SHOW={crown:['verdant','azure','ash','celestial'],verdant:['crown','azure','celestial'],azure:['crown','verdant','ash']};
+const VISTA_SHOW={crown:['verdant','azure','ash','celestial'],verdant:['crown','azure','celestial'],azure:['crown','verdant','ash'],prism:['verdant','azure','ash']};
 
 /* ---------- switching areas ---------- */
 function setArea(id){AREA=AREAS[id]||AREAS.crown;
@@ -292,9 +373,9 @@ function areaLight(){if(AREA.kind==='in'){hemi.intensity=.62;sun.intensity=.05;i
 function animateArea(dt,T){const A=AREA;if(A.float)for(const f of A.float){f.m.position.y=f.y+Math.sin(T+f.p)*.35;f.m.rotation.y+=dt*.4}
  if(A.blades)A.blades.rotation.z+=dt*.6;if(A.beam){A.beam.rotation.y+=dt*.8;A.beam.visible=nightF>.25}if(A.ferry)A.ferry.position.y=-.6+Math.sin(T*1.2)*.15;
  if(A.petals){const p=A.petals.geometry.attributes.position;for(let i=0;i<p.count;i++){let y=p.getY(i)-dt*.6;if(y<.2)y=16;p.setY(i,y)}p.needsUpdate=true}
- if(A.foam)A.foam.material.opacity=.45+Math.sin(T*1.5)*.15}
+ if(A.foam)A.foam.material.opacity=.45+Math.sin(T*1.5)*.15;if(A.prism){A.prism.rotation.y+=dt*.5;A.prism.position.y=6+Math.sin(T*.9)*.3}}
 
 // people who live in the other regions wander around their own area
-function buildRegionCitizens(){seed=777;for(const id of ['verdant','azure']){const A=AREAS[id],C=A.citizens;for(let i=0;i<C.n;i++){const fr=rnd()<.5?'Feminine':'Masculine';
- const look={frame:fr,face:pick(FACES),features:pick(FEATURES),species:rnd()<.15?'Aetherian':'Human',body:pick(fr==='Masculine'?BODIES_M:BODIES_F),skin:pick(SKINS),hair:pick(fr==='Masculine'?HAIRS_M:HAIRS_F),hairColor:pick(HAIRC),eyes:pick(EYES),outfit:pick(C.outfits),acc:pick(ACCS),makeup:pick(MAKEUP),anim:pick(ANIMS)};
+function buildRegionCitizens(){seed=777;for(const id of ['verdant','azure','prism']){const A=AREAS[id],C=A.citizens;for(let i=0;i<C.n;i++){const fr=rnd()<.5?'Feminine':'Masculine';
+ const look={frame:fr,face:pick(FACES),features:pick(FEATURES),species:rnd()<.15?'Aetherian':'Human',body:pick(fr==='Masculine'?BODIES_M:BODIES_F),skin:pick(SKINS),hair:pick(fr==='Masculine'?HAIRS_M:HAIRS_F),hairColor:pick(HAIRC),eyes:pick(EYES),outfit:pick(C.outfits),acc:pick(ACCS),makeup:pick(MAKEUP),anim:pick(ANIMS),height:pick(HEIGHTS),cw:Math.floor(rnd()*CWAYS.length)};
  const ch=makeChar(look);const p=C.area();ch.position.set(p[0],0,p[1]);ch.visible=false;scene.add(ch);CIT.push({ch,t:null,wait:rnd()*4,line:CITLINES[(i+3)%CITLINES.length],night:i%2===0,area:id,home:C.area,rline:id+'.'+(i%4)})}}}

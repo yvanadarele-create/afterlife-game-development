@@ -75,7 +75,7 @@ Idle, Walk, Run and Talk can come from Mixamo. `tools/blender/retarget_mixamo.py
 
 ```
 MIXAMO_DIR=<folder with the FBX files, outside the repo> \
-MIXAMO_CLIPS='Idle=Dwarf_Idle.fbx,Walk=Walking.fbx,Run=Running.fbx,Talk=Talking.fbx' \
+MIXAMO_CLIPS='Walk=Walking.fbx,Run=Running.fbx,Talk=Talking.fbx' \
 MH_DATA=... OUT_DIR=... python tools/blender/build_characters.py all
 ```
 Download Mixamo clips as FBX with skin, 30 fps, "In Place" off (the drift is removed here). Clips not listed keep the built-in keyframes (Wave, Jump, Land today). The FBX files are ignored by git: Mixamo's terms allow using the animations in a game but not sharing the raw files.
@@ -84,5 +84,6 @@ Download Mixamo clips as FBX with skin, 30 fps, "In Place" off (the drift is rem
 
 - MakeHuman base mesh, targets, skeleton and weights: CC0.
 - MakeHuman BVH animations are AGPL and are **not** used.
-- Idle, Walk, Run and Talk are Mixamo motion capture (free to use in games, royalty-free; the raw files are not redistributed). Wave, Jump and Land are original procedural keyframes.
+- Walk, Run and Talk are Mixamo motion capture (free to use in games, royalty-free; the raw files are not redistributed). Idle, Wave, Jump and Land are original procedural keyframes. The Mixamo idle was dropped after playtesting: its hand gesture looked odd (see doc 11).
+- The build has 8 hairstyles per frame, a Plus body shape and tank, vest and capri garments (doc 11).
 - Key art in `docs/art/` and `apps/web-prototype/assets/` was supplied by the project owner.

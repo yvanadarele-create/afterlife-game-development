@@ -20,7 +20,7 @@ ok(await ev(()=>document.documentElement.lang)==='fr','saved language (fr) appli
 ok(await ev(()=>{const e=document.getElementById('bCont');return !!e.offsetParent&&!e.disabled}),'Continue visible for an existing save');
 await p.click('#bCont');await W(1500);
 const m=await ev(()=>({v:__g.S.v,qi:__g.S.qi,q:__g.curQ()&&__g.curQ().id,w:!!__g.S.flags.welcomed,tut:__g.S.tut.done,name:__g.S.name,mode:__g.mode}));
-ok(m.mode==='play'&&m.v===2&&m.w&&m.tut&&m.name==='Vétéran','v1 save migrates and loads: '+JSON.stringify(m));
+ok(m.mode==='play'&&m.v===3&&m.qi===3&&m.w&&m.tut&&m.name==='Vétéran','v1 save migrates and loads: '+JSON.stringify(m));
 await p.keyboard.press('KeyJ');await W(300);await p.click('#jtabs [data-t="memories"]');await W(300);
 ok((await ev(()=>document.getElementById('jbody').innerText)).includes('Old text memory'),'legacy text memories still shown');await p.keyboard.press('Escape');await W(300);
 // --- remap jump from Space to KeyF

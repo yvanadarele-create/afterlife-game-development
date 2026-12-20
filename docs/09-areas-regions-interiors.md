@@ -6,9 +6,11 @@ This pass answers the playtest feedback: movement felt slow, buildings were only
 
 | Mode | Speed | How |
 |---|---|---|
-| Jog (default) | 5.4 m/s | WASD / left stick |
-| Sprint | 7.8 m/s | hold Shift (uses a little energy) |
-| Walk | 2.2 m/s | C toggles walking, for slow exploring |
+| Jog (default) | 7.2 m/s | WASD / left stick |
+| Sprint | 10.8 m/s | hold Shift (uses a little energy) |
+| Walk | 2.4 m/s | C toggles walking, for slow exploring |
+
+The second playtest said running still felt slow, so jog went from 5.4 to 7.2 m/s and sprint from 7.8 to 10.8 m/s. Acceleration is quicker too, and sharp turns slow you less. `tools/e2e/prism.js` measures both speeds in game time.
 
 Before this pass the default speed was a walk (about 2.4 m/s). The jog and run animations now speed up with the character, so feet do not slide.
 
@@ -33,6 +35,22 @@ Before this pass the default speed was a walk (about 2.4 m/s). The jog and run a
 | Halcyon Residences (your room) | bed, desk, wardrobe, kitchenette, city window | sleep, change outfit, cook a cheap meal |
 
 Your room opens once you have checked in or rented.
+
+## The Prism Quarter (a second city district)
+
+Walk east along the Crown's skybridge (the gold arch at the plaza's east edge) and press E at the sign. The bridge is free and quick, unlike the ferry. The Quarter is a large island of shops, towers and a park around a floating crystal, the Prism.
+
+| Place | What you can do |
+|---|---|
+| Swift Wing Couriers (depot) | Take a delivery to any door in the Crown or the Quarter. Pay is 10 Aur plus distance; arrive inside the time limit for a 40% bonus. |
+| Prism Boutique | Five new outfits (45 to 180 Aur) and free colour changes (10 colourways) for whatever you wear |
+| Halo Salon | New hairstyle (20 Aur) or hair colour (12 Aur) |
+| Pulse Gym | Train for Physical XP (8 Aur); at Physical level 2 you can coach classes for 38 Aur |
+| Food court | Noodles 5 Aur, a feast 12 Aur, tea 3 Aur for energy |
+| Bloom Park | Rest or jog for free |
+| Prism Lofts | Your own loft: 150 Aur deposit, then 30 Aur a night, with a wardrobe |
+
+Mission 3, *The Prism Quarter*, sends every new player over the bridge and through one delivery.
 
 ## Regions (separate islands, reached by sky ferry)
 
@@ -59,6 +77,7 @@ Take the ferry at the Sky Gate (12 Aur return, about 45 in-game minutes). Each r
   - the map
   - jog and sprint speeds
   - save and reload on the Azure Coast
+- `tools/e2e/prism.js` covers the bridge both ways, a full delivery with pay, the food court, salon, boutique colours and purchase, gym, park, the Prism landmark and the lofts (35 checks, EN and FR).
 - `tools/e2e/flow.js` now checks in at Halcyon, leaves the room, walks into the café and takes the job at the counter.
 
 ## Known limits

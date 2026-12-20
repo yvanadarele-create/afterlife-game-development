@@ -49,6 +49,8 @@ SPECS = {
             'Curvy': [(f'{M}/universal-female-young-averagemuscle-maxweight', .35), (f'{M}/universal-female-young-averagemuscle-averageweight', -.35),
                       ('breast/female-young-averagemuscle-averageweight-maxcup-averagefirmness', .3), ('hip/hip-scale-horiz-incr', .35),
                       ('buttocks/buttocks-volume-incr', .5), ('stomach/stomach-tone-incr', .3)],
+            'Plus': [(f'{M}/universal-female-young-averagemuscle-maxweight', .7), (f'{M}/universal-female-young-averagemuscle-averageweight', -.7),
+                     ('stomach/stomach-tone-incr', -.3)],
         },
     },
     'male': {
@@ -67,6 +69,8 @@ SPECS = {
             'Slim': [(f'{M}/universal-male-young-averagemuscle-minweight', .5), (f'{M}/universal-male-young-averagemuscle-averageweight', -.5)],
             'Athletic': [(f'{M}/universal-male-young-maxmuscle-averageweight', .6), (f'{M}/universal-male-young-averagemuscle-averageweight', -.6)],
             'Broad': [(f'{M}/universal-male-young-maxmuscle-maxweight', .45), (f'{M}/universal-male-young-averagemuscle-averageweight', -.45), ('torso/torso-vshape-incr', .3)],
+            'Plus': [(f'{M}/universal-male-young-averagemuscle-maxweight', .7), (f'{M}/universal-male-young-averagemuscle-averageweight', -.7),
+                     ('stomach/stomach-tone-incr', -.4)],
         },
     },
 }
@@ -702,6 +706,22 @@ def build_hairstyles(B, arm, bvh, gender, hair_img):
         out['hair_buns'] = [cap('hair_buns_cap', -.002),
                             build_sphere('hair_buns_l', top + Vector((.058, 0, -.006)), .04, (1, 1, .92), arm, hm),
                             build_sphere('hair_buns_r', top + Vector((-.058, 0, -.006)), .04, (1, 1, .92), arm, hm)]
+        # big natural curls: a rounded volume with a curly surface
+        out['hair_curly'] = [build_hair_cap(B, arm, 'hair_curly_cap',
+                                            lambda h, b: .022 + .05 * h ** .9 + .016 * b * (1 - h) + .007 * vnoise(h * 46, 7), hm,
+                                            front=.056, nape=-.07)]
+        out['hair_pixie'] = [build_hair_cap(B, arm, 'hair_pixie_cap', lambda h, b: .006 + .024 * h ** 1.3 + .003 * vnoise(h * 34, 2), hm,
+                                            front=.06, nape=-.06)]
+        out['hair_wavy'] = [cap('hair_wavy_cap', .003),
+                            build_curtain(B, arm, bvh, 'hair_wavy_fall', deg(60), deg(300), .30, hm, flare=.055, curl=.02, rows=14)]
+        braids = []
+        for sx in (1, -1):
+            b0 = back + Vector((.045 * sx, -.004, -.03))
+            bp = [b0 + Vector((.012 * sx * t, .03 * math.sin(t * 1.6), -.40 * t)) for t in [k / 11 for k in range(12)]]
+            braids.append(build_tube(B, arm, bvh, f'hair_braids_{"l" if sx > 0 else "r"}', bp,
+                                     [.019 * (1 - .45 * (k / 11)) * (1 + .18 * math.sin(k * 2.4)) for k in range(12)], hm, sides=10,
+                                     weights_fn=lambda z: hair_weights(z, B)))
+        out['hair_braids'] = [cap('hair_braids_cap', -.003)] + braids
     else:
         out['hair_short'] = [build_hair_cap(B, arm, 'hair_short_cap', lambda h, b: .007 + .034 * h ** 1.6 * (1 - .4 * b), hm,
                                             front=.064, nape=-.06)]
@@ -710,6 +730,16 @@ def build_hairstyles(B, arm, bvh, gender, hair_img):
         out['hair_buzz'] = [build_hair_cap(B, arm, 'hair_buzz_cap', lambda h, b: .0025, hm, front=.066, nape=-.06)]
         out['hair_medium'] = [build_hair_cap(B, arm, 'hair_medium_cap', vol(.008, .016), hm),
                               build_curtain(B, arm, bvh, 'hair_medium_fall', deg(64), deg(296), .10, hm, flare=.02, rows=7)]
+        out['hair_afro'] = [build_hair_cap(B, arm, 'hair_afro_cap', lambda h, b: .03 + .045 * h ** .8 + .006 * vnoise(h * 50, 9), hm,
+                                           front=.06, nape=-.065)]
+        out['hair_curly'] = [build_hair_cap(B, arm, 'hair_curly_cap', lambda h, b: .008 + .034 * h ** 1.4 + .009 * vnoise(h * 40, 5), hm,
+                                            front=.062, nape=-.06)]
+        hv = [B.V[i] for i, w in B.weights['head'] if w > .5]
+        crown = max(hv, key=lambda v: v.z)
+        out['hair_bun'] = [build_hair_cap(B, arm, 'hair_bun_cap', vol(.007, .012), hm, front=.062, nape=-.07),
+                           build_sphere('hair_bun_knot', crown + Vector((0, .07, -.03)), .038, (1, .9, 1), arm, hm)]
+        out['hair_shoulder'] = [build_hair_cap(B, arm, 'hair_shoulder_cap', vol(.008, .014), hm),
+                                build_curtain(B, arm, bvh, 'hair_shoulder_fall', deg(66), deg(294), .2, hm, flare=.03, curl=.015, rows=10)]
     return out
 
 
@@ -944,6 +974,10 @@ def build_garments(B, arm, gender, bvh):
         out['dress_mini'] = join([dress_top, dress_skirt], 'dress_mini')
         B.cover['dress_mini'] = B.cover.pop('dress_top', set())
         out['shoes_boots'] = garment(B, arm, 'shoes_boots', lambda i: reg[i] == 'leg' and V[i].z < L['knee'] - .07, .007, fab['shoes'], keys, cuts=(None, L['knee'] - .07), bvh=bvh, iters=24)
+        out['top_tank'] = garment(B, arm, 'top_tank', torso_band(L['hip'] + .02, 9, .075, .04), .008, fab['top'], keys, cuts=(L['hip'] + .02, None), bvh=bvh, iters=8)
+        out['outer_vest'] = garment(B, arm, 'outer_vest', torso_band(L['hip'] + .0, 9, .11, .02), .017, fab['outer'], keys, cuts=(L['hip'] + .0, None), bvh=bvh, iters=8)
+        mid = (L['knee'] + L['ankle']) / 2
+        out['bottom_capri'] = garment(B, arm, 'bottom_capri', legs(mid, waist), .009, fab['bottom'], keys, cuts=(mid, waist), bvh=bvh, iters=6)
     else:
         out['top_tee'] = garment(B, arm, 'top_tee', any_of(torso_band(L['hip'] - .02, 9, .05), arms(.45)), .011, fab['top'], keys, cuts=(L['hip'] - .02, None), bvh=bvh, iters=8)
         out['top_long'] = garment(B, arm, 'top_long', any_of(torso_band(L['hip'] - .02, 9, .035), arms(1.9)), .011, fab['top'], keys, cuts=(L['hip'] - .02, None), bvh=bvh, iters=8)
@@ -952,6 +986,8 @@ def build_garments(B, arm, gender, bvh):
         out['bottom_shorts'] = garment(B, arm, 'bottom_shorts', legs(L['knee'] + .06, waist), .007, fab['bottom'], keys, cuts=(L['knee'] + .06, waist), bvh=bvh, iters=3)
         out['bottom_pants'] = garment(B, arm, 'bottom_pants', legs(L['ankle'] + .03, waist), .015, fab['bottom'], keys, cuts=(L['ankle'] + .03, waist), bvh=bvh, iters=8)
         out['shoes_boots'] = garment(B, arm, 'shoes_boots', lambda i: reg[i] == 'leg' and V[i].z < L['ankle'] + .12, .008, fab['shoes'], keys, cuts=(None, L['ankle'] + .12), bvh=bvh, iters=24)
+        out['top_tank'] = garment(B, arm, 'top_tank', torso_band(L['hip'] - .02, 9, .07, .035), .009, fab['top'], keys, cuts=(L['hip'] - .02, None), bvh=bvh, iters=8)
+        out['outer_vest'] = garment(B, arm, 'outer_vest', torso_band(L['hip'] - .04, 9, .1, .02), .018, fab['outer'], keys, cuts=(L['hip'] - .04, None), bvh=bvh, iters=8)
     out['shoes_sneakers'] = garment(B, arm, 'shoes_sneakers', lambda i: reg[i] == 'leg' and V[i].z < L['ankle'] + .035, .013,
                                     mat('Fabric_Sneakers', srgb('#eeeaf4'), rough=.6), keys, cuts=(None, L['ankle'] + .035), bvh=bvh, iters=30)
     return out

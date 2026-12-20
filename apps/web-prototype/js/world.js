@@ -19,13 +19,18 @@ const STAGES=[0,1,2,3,4,5,6];const stageName=i=>t('stage.'+i);
 const SKINS=['#ffe3d3','#f6c9a8','#e0a982','#c08259','#93603d','#64402a','#3f281b'];
 const HAIRC=['#1b1420','#4a2c1d','#a8652f','#f2d27a','#eef0ff','#e0679a','#6a7cff','#3ad1c0'];
 const EYES=['#5a3a22','#2f6fd6','#2f9e63','#8a4fd8','#d9a53a','#c93a5a'];
-const HAIRS_F=['Long flow','Soft bob','High pony','Twin buns'],HAIRS_M=['Short crop','Textured','Buzz cut','Swept'];
+const HAIRS_F=['Long flow','Soft bob','High pony','Twin buns','Curly volume','Pixie','Wavy','Twin braids'],HAIRS_M=['Short crop','Textured','Buzz cut','Swept','Afro','Curly top','Man bun','Shoulder length'];
 const HAIRS=HAIRS_F.concat(HAIRS_M);
-const HAIR_MESH={'Long flow':'hair_long','Soft bob':'hair_bob','High pony':'hair_pony','Twin buns':'hair_buns','Short crop':'hair_short','Textured':'hair_textured','Spiked':'hair_textured','Buzz cut':'hair_buzz','Swept':'hair_medium'};
+const HAIR_MESH={'Long flow':'hair_long','Soft bob':'hair_bob','High pony':'hair_pony','Twin buns':'hair_buns','Short crop':'hair_short','Textured':'hair_textured','Spiked':'hair_textured','Buzz cut':'hair_buzz','Swept':'hair_medium',
+ 'Curly volume':'hair_curly','Pixie':'hair_pixie','Wavy':'hair_wavy','Twin braids':'hair_braids','Afro':'hair_afro','Curly top':'hair_curly','Man bun':'hair_bun','Shoulder length':'hair_shoulder'};
 const FRAMES=['Feminine','Masculine'];
-const BODIES_F=['Classic','Slim','Athletic','Curvy'],BODIES_M=['Classic','Slim','Athletic','Broad'];
+const BODIES_F=['Classic','Slim','Athletic','Curvy','Plus'],BODIES_M=['Classic','Slim','Athletic','Broad','Plus'];
+const HEIGHTS=['Petite','Average','Tall'],HEIGHT_K={Petite:.95,Average:1,Tall:1.05};
+/* Colourways: any outfit can be worn in these colours (top, bottom, outer layer). 0 = the outfit's own colours. */
+const CWAYS=[null,['#f7c6d9','#3b2b4f','#d4608a'],['#c8f2e0','#24424a','#3aa889'],['#ff7a45','#5a2e2e','#ffc36a'],['#2a2a30','#16161a','#8a8a96'],['#d6ecff','#2a3f6a','#5a8ae0'],['#e8dcff','#4a3a7a','#9b7ae8'],['#c9b48a','#4a3a2c','#8a6a4a'],['#fff4b8','#2f4a3a','#e8b53a'],['#ff9a8a','#22263a','#ffffff']];
+const cwSwatch=i=>i?`linear-gradient(135deg,${CWAYS[i][0]} 50%,${CWAYS[i][1]} 50%)`:'conic-gradient(#e8c46a,#8b6cff,#3ec6e0,#e8c46a)';
 const FACES=['Classic','Soft','Sharp'],FEATURES=['Natural','Petite nose','Full lips'];
-const frameOf=L=>L.frame||(['Short crop','Spiked','Textured','Buzz cut','Swept'].includes(L.hair)?'Masculine':'Feminine');
+const frameOf=L=>L.frame||(['Short crop','Spiked','Textured','Buzz cut','Swept','Afro','Curly top','Man bun','Shoulder length'].includes(L.hair)?'Masculine':'Feminine');
 const BODIES=['Slim','Athletic','Curvy','Broad'];
 const ACCS=['None','Visor glasses','Gold earrings','Halo circlet'];
 const MAKEUP=['None','Soft glow','Bold lip'];
@@ -42,6 +47,11 @@ const OUTFITS={
  royal:{p:300,top:'#1f3fa8',acc:'#e8c46a',bot:'#f4f1ff',legs:'skirt',shoe:'#e8c46a',long:1,glow:1},
  celest:{p:340,top:'#d4dcff',acc:'#9fe6ff',bot:'#8f9bff',legs:'skirt',shoe:'#ffffff',glow:1,long:1},
  winter:{p:120,top:'#bfe3ff',acc:'#ffffff',bot:'#2a3a6a',legs:'pants',shoe:'#ffffff',long:1,jacket:1},
+ city:{p:0,top:'#fbf7ee',acc:'#e07a5f',bot:'#3a4a6a',legs:'pants',shoe:'#ffffff'},
+ summer:{shop:'prism',p:45,top:'#3ec6e0',acc:'#ff8a7a',bot:'#f5ecdc',legs:'shorts',shoe:'#ffffff'},
+ layered:{shop:'prism',p:95,top:'#f2efe9',acc:'#8a6a4a',bot:'#2a2a35',legs:'pants',shoe:'#3a2418',jacket:1,long:1},
+ boho:{shop:'prism',p:120,top:'#fff1e0',acc:'#c9844a',bot:'#7a3a4a',legs:'skirt',shoe:'#5a3a22'},
+ studio:{shop:'prism',p:180,top:'#1b1b22',acc:'#ff70b0',bot:'#1b1b22',legs:'pants',shoe:'#ffffff',glow:1},
  barista:{top:'#f4efe6',acc:'#b8651b',bot:'#2a2a35',legs:'pants',shoe:'#222',npc:1},
  scholar:{top:'#23234a',acc:'#e8c46a',bot:'#1a1a30',legs:'pants',shoe:'#111',jacket:1,long:1,npc:1},
  kitchen:{top:'#ffd08a',acc:'#3aa86b',bot:'#3a5a40',legs:'skirt',shoe:'#5a3a22',npc:1},
@@ -60,6 +70,11 @@ const GAR={
  royal:{F:['dress_mini','outer_jacket','shoes_boots'],M:['top_long','outer_jacket','bottom_pants','shoes_boots'],c:['#f4f1ff','#1b2a6a','#1f3fa8','#e8c46a','#2a4fc8']},
  celest:{F:['dress_mini','shoes_boots'],M:['top_long','bottom_pants','shoes_boots'],c:['#d4dcff','#8f9bff','#9fe6ff','#ffffff','#c9d2ff']},
  winter:{F:['top_long','outer_jacket','bottom_pants','shoes_boots'],M:['top_long','outer_jacket','bottom_pants','shoes_boots'],c:['#ffffff','#2a3a6a','#bfe3ff','#ffffff']},
+ city:{F:['top_tee','bottom_capri','shoes_sneakers'],M:['top_tee','outer_vest','bottom_pants','shoes_sneakers'],c:['#fbf7ee','#3a4a6a','#e07a5f','#ffffff']},
+ summer:{F:['top_tank','bottom_shorts','shoes_sneakers'],M:['top_tank','bottom_shorts','shoes_sneakers'],c:['#3ec6e0','#f5ecdc','#ff8a7a','#ffffff']},
+ layered:{F:['top_long','outer_vest','bottom_pants','shoes_boots'],M:['top_long','outer_vest','bottom_pants','shoes_boots'],c:['#f2efe9','#2a2a35','#8a6a4a','#3a2418']},
+ boho:{F:['top_tank','outer_vest','bottom_skirt','shoes_boots'],M:['top_tank','outer_vest','bottom_pants','shoes_boots'],c:['#fff1e0','#7a3a4a','#c9844a','#5a3a22']},
+ studio:{F:['top_tank','outer_jacket','bottom_capri','shoes_sneakers'],M:['top_tank','outer_jacket','bottom_pants','shoes_sneakers'],c:['#1b1b22','#1b1b22','#ff70b0','#ffffff']},
  barista:{F:['top_tee','bottom_pants','shoes_sneakers'],M:['top_tee','bottom_pants','shoes_sneakers'],c:['#f4efe6','#2a2a35','#b8651b','#222222']},
  scholar:{F:['top_long','outer_jacket','bottom_skirt','shoes_boots'],M:['top_long','outer_jacket','bottom_pants','shoes_boots'],c:['#ece8f6','#1a1a30','#23234a','#111111']},
  kitchen:{F:['top_tee','bottom_skirt','shoes_sneakers'],M:['top_tee','bottom_pants','shoes_sneakers'],c:['#ffd08a','#3a5a40','#3aa86b','#5a3a22']},
@@ -86,10 +101,27 @@ const camera=new THREE.PerspectiveCamera(58,1,.2,1500);
 scene.fog=new THREE.Fog('#c9b8ff',120,520);
 const hemi=new THREE.HemisphereLight('#e6e8ff','#5a3f8a',.8);scene.add(hemi);
 const sun=new THREE.DirectionalLight('#fff',1.2);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
-{const s=sun.shadow.camera;s.left=s.bottom=-75;s.right=s.top=75;s.near=1;s.far=320;sun.shadow.bias=-.0006;sun.shadow.normalBias=.02}
+{const s=sun.shadow.camera;s.left=s.bottom=-48;s.right=s.top=48;s.near=1;s.far=360;sun.shadow.bias=-.0006;sun.shadow.normalBias=.02}
 scene.add(sun,sun.target);
 let composer=null,bloom=null,glow=true;
 try{composer=new THREE.EffectComposer(renderer);composer.addPass(new THREE.RenderPass(scene,camera));bloom=new THREE.UnrealBloomPass(new THREE.Vector2(512,512),.45,.5,.94);composer.addPass(bloom)}catch(e){composer=null;glow=false}
+/* Graphics quality. 'auto' starts high (medium on phones and tablets) and steps down while the frame
+   rate stays under 42 fps, so movement stays smooth on slower computers. It never steps back up by
+   itself, which avoids flickering between levels; the player can pick a level in Settings. */
+const QUAL={high:{pr:1.75,sh:2048,bloom:1},medium:{pr:1.25,sh:1024,bloom:1},low:{pr:.85,sh:512,bloom:0}};
+let qualNow='high',qualAcc=0,qualN=0,qualWait=3;
+const qualStart=()=>matchMedia('(pointer:coarse)').matches||Math.min(innerWidth,innerHeight)<560?'medium':'high';
+function applyQuality(q){if(!QUAL[q])q='high';qualNow=q;const Q=QUAL[q];
+ renderer.setPixelRatio(Math.min(devicePixelRatio||1,Q.pr));
+ if(sun.shadow.mapSize.x!==Q.sh){sun.shadow.mapSize.set(Q.sh,Q.sh);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
+ if(composer&&composer.setPixelRatio)composer.setPixelRatio(Math.min(devicePixelRatio||1,Q.pr));
+ qualAcc=0;qualN=0;qualWait=3;if(typeof resize==='function')resize()}
+const qualBloom=()=>QUAL[qualNow].bloom===1;
+function qualTick(raw){if(SET.quality!=='auto'||qualNow==='low')return;if(qualWait>0){qualWait-=raw;return}
+ qualAcc+=raw;qualN++;if(qualAcc<4)return;const fps=qualN/qualAcc;qualAcc=0;qualN=0;
+ if(fps<42){applyQuality(qualNow==='high'?'medium':'low');if(typeof toast==='function')toast(t('set.q.lowered',{q:t('set.q.'+qualNow)}))}}
+// the shadow box follows the player (snapped to a grid so shadow edges do not shimmer)
+function followSun(p){const gx=Math.round(p.x/4)*4,gz=Math.round(p.z/4)*4;sun.position.x+=gx;sun.position.z+=gz;sun.target.position.set(gx,0,gz);sun.target.updateMatrixWorld()}
 
 const GRAD=(()=>{const t=new THREE.DataTexture(new Uint8Array([95,165,225,255]),4,1,THREE.RedFormat);t.minFilter=t.magFilter=THREE.NearestFilter;t.needsUpdate=true;return t})();
 const TM=(c,e,ei)=>{const m=new THREE.MeshToonMaterial({color:c,gradientMap:GRAD});if(e){m.emissive=new THREE.Color(e);m.emissiveIntensity=ei||1}return m};
@@ -182,12 +214,12 @@ function measure(g){// head landmarks in bind pose, for accessories
 const STD_KEEP=['Body','Eye_L','Eye_R','Brows','Lashes'];
 function makeChar(L){if(!CHAR.ready)return makeCharLegacy(L);
  const fr=frameOf(L)==='Masculine'?'M':'F',tpl=CHAR.tpl[fr],info=CHAR.info[fr];
- const root=new THREE.Group(),model=THREE.SkeletonUtils.clone(tpl.scene);root.add(model);
- const gar=(GAR[L.outfit]||GAR.street),gl=gar[fr],gc=gar.c;
+ const root=new THREE.Group(),model=THREE.SkeletonUtils.clone(tpl.scene);root.add(model);model.scale.setScalar(HEIGHT_K[L.height]||1);
+ const gar=(GAR[L.outfit]||GAR.street),gl=gar[fr],cw=CWAYS[L.cw|0],gc=cw?[cw[0],cw[1],cw[2],gar.c[3],cw[0]]:gar.c;
  let hairKey=HAIR_MESH[L.hair]||(fr==='F'?'hair_long':'hair_short');if((fr==='F')!==HAIRS_F.includes(L.hair)&&!(fr==='M'&&L.hair==='Spiked'))hairKey=fr==='F'?'hair_long':'hair_short';
  const aeth=L.species==='Aetherian',glow=(OUTFITS[L.outfit]||{}).glow;
  const body=L.body==='Classic'?null:(fr==='F'?({Broad:'Athletic'}[L.body]||L.body):({Curvy:'Broad'}[L.body]||L.body));
- const keys={Slim:0,Athletic:0,Curvy:0,Broad:0,FaceSoft:L.face==='Soft'?.8:0,FaceSharp:L.face==='Sharp'?.8:0,NoseSmall:L.features==='Petite nose'?1:0,LipsFull:L.features==='Full lips'?1:0,EarsPointed:aeth?1:0,Smile:.18,Blink:0};
+ const keys={Slim:0,Athletic:0,Curvy:0,Broad:0,Plus:0,FaceSoft:L.face==='Soft'?.8:0,FaceSharp:L.face==='Sharp'?.8:0,NoseSmall:L.features==='Petite nose'?1:0,LipsFull:L.features==='Full lips'?1:0,EarsPointed:aeth?1:0,Smile:.18,Blink:0};
  if(body)keys[body]=.85;
  const meshes=[],mats={};
  model.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=false;
@@ -417,19 +449,19 @@ function applyTime(h){let i=0;while(i<KEYS.length-2&&h>=KEYS[i+1][0])i++;const k
 const NPCS={
  seren:{name:'Seren Ashveil',look:{frame:'Feminine',species:'Aetherian',body:'Slim',skin:'#e4dcff',hair:'Long flow',hairColor:'#eef0ff',eyes:'#8a4fd8',outfit:'celest',acc:'Halo circlet',makeup:'Soft glow',anim:'Relaxed'},
   sched:h=>!S.flags.welcomed?[0,9.5]:(h>=9&&h<12)?[3.5,-35.5]:(h>=6&&h<23)?[1.5,9.4]:null},
- kai:{name:'Kai Moreno',look:{frame:'Masculine',species:'Human',body:'Athletic',skin:'#b97a56',hair:'Short crop',hairColor:'#1b1420',eyes:'#5a3a22',outfit:'barista',acc:'None',makeup:'None',anim:'Energetic'},
+ kai:{name:'Kai Moreno',look:{frame:'Masculine',species:'Human',body:'Athletic',skin:'#b97a56',hair:'Curly top',hairColor:'#1b1420',eyes:'#5a3a22',outfit:'barista',acc:'None',makeup:'None',anim:'Energetic'},
   sched:h=>h>=6&&h<21?[0,-6.2,'cafe']:null},
  lio:{name:'Lio Vance',look:{frame:'Masculine',species:'Human',body:'Athletic',skin:'#f6c9a8',hair:'Textured',hairColor:'#f2d27a',eyes:'#2f6fd6',outfit:'scholar',acc:'None',makeup:'None',anim:'Confident'},
   sched:h=>h>=8&&h<13?[6,3,'academy']:h>=13&&h<18?[33.5,-6.5]:h>=18&&h<22?[-9.5,-1]:null},
- mira:{name:'Mira Okoye',look:{frame:'Feminine',species:'Human',body:'Curvy',skin:'#64402a',hair:'Twin buns',hairColor:'#1b1420',eyes:'#d9a53a',outfit:'kitchen',acc:'Gold earrings',makeup:'Soft glow',anim:'Energetic'},
+ mira:{name:'Mira Okoye',look:{frame:'Feminine',species:'Human',body:'Plus',skin:'#64402a',hair:'Curly volume',hairColor:'#1b1420',eyes:'#d9a53a',outfit:'kitchen',acc:'Gold earrings',makeup:'Soft glow',anim:'Energetic'},
   sched:h=>h>=8&&h<19?[40,30.2]:null},
- vasko:{name:'Vasko Drel',look:{frame:'Masculine',species:'Human',body:'Broad',skin:'#e0a982',hair:'Short crop',hairColor:'#4a2c1d',eyes:'#2f9e63',outfit:'merchant',acc:'Gold earrings',makeup:'None',anim:'Confident'},
+ vasko:{name:'Vasko Drel',look:{frame:'Masculine',species:'Human',body:'Plus',skin:'#e0a982',hair:'Man bun',hairColor:'#4a2c1d',eyes:'#2f9e63',outfit:'merchant',acc:'Gold earrings',makeup:'None',anim:'Confident'},
   sched:h=>h>=9&&h<20?[28.5,30.2]:null},
  nova:{name:'Nova Sinclair',look:{frame:'Feminine',species:'Human',body:'Slim',skin:'#93603d',hair:'Soft bob',hairColor:'#e0679a',eyes:'#8a4fd8',outfit:'luxe',acc:'Gold earrings',makeup:'Bold lip',anim:'Confident'},
   sched:h=>h>=10&&h<20?[0,-7.5,'atelier']:null},
- tamsin:{name:'Tamsin Reed',look:{frame:'Feminine',species:'Human',body:'Athletic',skin:'#c08259',hair:'High pony',hairColor:'#a8652f',eyes:'#2f9e63',outfit:'ranger',acc:'None',makeup:'None',anim:'Energetic'},
+ tamsin:{name:'Tamsin Reed',look:{frame:'Feminine',species:'Human',body:'Athletic',skin:'#c08259',hair:'Wavy',hairColor:'#a8652f',eyes:'#2f9e63',outfit:'ranger',acc:'None',makeup:'None',anim:'Energetic'},
   sched:h=>h>=6&&h<20?[24,-19,'verdant']:h>=20&&h<23?[24,11,'verdant']:null},
- marisol:{name:'Marisol Vey',look:{frame:'Feminine',species:'Human',body:'Athletic',skin:'#93603d',hair:'Long flow',hairColor:'#1b1420',eyes:'#5a3a22',outfit:'sport',acc:'Gold earrings',makeup:'Soft glow',anim:'Relaxed'},
+ marisol:{name:'Marisol Vey',look:{frame:'Feminine',species:'Human',body:'Athletic',skin:'#93603d',hair:'Twin braids',hairColor:'#1b1420',eyes:'#5a3a22',outfit:'sport',acc:'Gold earrings',makeup:'Soft glow',anim:'Relaxed'},
   sched:h=>h>=8&&h<21?[6,-21.5,'azure']:null}
 };
 const npcF=(id,f)=>t('npc.'+id+'.'+f);
@@ -440,6 +472,6 @@ function buildNPCs(){for(const id in NPCS){const n=NPCS[id];const ch=makeChar(n.
 function refreshLabels(){for(const id in npcObj){const met=S.rel[id].met;if(npcObj[id].shown===met)continue;npcObj[id].shown=met;const o=npcObj[id];o.ch.remove(o.lab);o.lab.material.map.dispose();o.lab=labelSprite(met?NPCS[id].name.split(' ')[0]:'?',null);o.lab.position.y=2.15;o.lab.scale.set(2.6,.65,1);o.ch.add(o.lab)}}
 // citizens
 const CIT=[];const CITLINES=[0,1,2,3,4,5,6,7];// text: cit.N
-function buildCitizens(){seed=99;for(let i=0;i<14;i++){const fr=rnd()<.5?'Feminine':'Masculine';const look={frame:fr,face:pick(FACES),features:pick(FEATURES),species:rnd()<.2?'Aetherian':'Human',body:pick(fr==='Masculine'?BODIES_M:BODIES_F),skin:rnd()<.2?'#e4dcff':pick(SKINS),hair:pick(fr==='Masculine'?HAIRS_M:HAIRS_F),hairColor:pick(HAIRC),eyes:pick(EYES),outfit:pick(['street','casual','sport','formal','luxe','beach','winter','royal','ranger']),acc:pick(ACCS),makeup:pick(MAKEUP),anim:pick(ANIMS)};
+function buildCitizens(){seed=99;for(let i=0;i<14;i++){const fr=rnd()<.5?'Feminine':'Masculine';const look={frame:fr,face:pick(FACES),features:pick(FEATURES),species:rnd()<.2?'Aetherian':'Human',body:pick(fr==='Masculine'?BODIES_M:BODIES_F),skin:rnd()<.2?'#e4dcff':pick(SKINS),hair:pick(fr==='Masculine'?HAIRS_M:HAIRS_F),hairColor:pick(HAIRC),eyes:pick(EYES),outfit:pick(['street','casual','sport','formal','luxe','beach','winter','royal','ranger','city','summer','layered','boho','studio']),acc:pick(ACCS),makeup:pick(MAKEUP),anim:pick(ANIMS),height:pick(HEIGHTS),cw:Math.floor(rnd()*CWAYS.length)};
  const ch=makeChar(look);const a=rnd()*Math.PI*2,r=10+rnd()*26;ch.position.set(Math.cos(a)*r,0,Math.sin(a)*r);scene.add(ch);CIT.push({ch,t:null,wait:rnd()*4,line:CITLINES[i%CITLINES.length],night:i%2===0})}}
 

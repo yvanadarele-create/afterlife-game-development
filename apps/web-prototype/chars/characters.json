@@ -18,6 +18,21 @@
     "hair_buns_cap",
     "hair_buns_l",
     "hair_buns_r"
+   ],
+   "hair_curly": [
+    "hair_curly_cap"
+   ],
+   "hair_pixie": [
+    "hair_pixie_cap"
+   ],
+   "hair_wavy": [
+    "hair_wavy_cap",
+    "hair_wavy_fall"
+   ],
+   "hair_braids": [
+    "hair_braids_cap",
+    "hair_braids_l",
+    "hair_braids_r"
    ]
   },
   "garments": {
@@ -30,6 +45,9 @@
    "bottom_skirt": "bottom_skirt",
    "dress_mini": "dress_mini",
    "shoes_boots": "shoes_boots",
+   "top_tank": "top_tank",
+   "outer_vest": "outer_vest",
+   "bottom_capri": "bottom_capri",
    "shoes_sneakers": "shoes_sneakers"
   },
   "maskBits": [
@@ -42,12 +60,16 @@
    "bottom_skirt",
    "dress_mini",
    "shoes_boots",
+   "top_tank",
+   "outer_vest",
+   "bottom_capri",
    "shoes_sneakers"
   ],
   "bodyKeys": [
    "Slim",
    "Athletic",
-   "Curvy"
+   "Curvy",
+   "Plus"
   ],
   "faceKeys": [
    "FaceSoft",
@@ -69,10 +91,8 @@
   ],
   "clips": {
    "Idle": {
-    "secs": 7.0,
-    "speed": 0.0,
-    "frames": 210,
-    "source": "mixamo"
+    "secs": 4.0,
+    "source": "built-in"
    },
    "Walk": {
     "secs": 1.033,
@@ -121,6 +141,20 @@
    "hair_medium": [
     "hair_medium_cap",
     "hair_medium_fall"
+   ],
+   "hair_afro": [
+    "hair_afro_cap"
+   ],
+   "hair_curly": [
+    "hair_curly_cap"
+   ],
+   "hair_bun": [
+    "hair_bun_cap",
+    "hair_bun_knot"
+   ],
+   "hair_shoulder": [
+    "hair_shoulder_cap",
+    "hair_shoulder_fall"
    ]
   },
   "garments": {
@@ -130,6 +164,8 @@
    "bottom_shorts": "bottom_shorts",
    "bottom_pants": "bottom_pants",
    "shoes_boots": "shoes_boots",
+   "top_tank": "top_tank",
+   "outer_vest": "outer_vest",
    "shoes_sneakers": "shoes_sneakers"
   },
   "maskBits": [
@@ -139,12 +175,15 @@
    "bottom_shorts",
    "bottom_pants",
    "shoes_boots",
+   "top_tank",
+   "outer_vest",
    "shoes_sneakers"
   ],
   "bodyKeys": [
    "Slim",
    "Athletic",
-   "Broad"
+   "Broad",
+   "Plus"
   ],
   "faceKeys": [
    "FaceSoft",
@@ -166,10 +205,8 @@
   ],
   "clips": {
    "Idle": {
-    "secs": 7.0,
-    "speed": 0.0,
-    "frames": 210,
-    "source": "mixamo"
+    "secs": 4.0,
+    "source": "built-in"
    },
    "Walk": {
     "secs": 1.033,
