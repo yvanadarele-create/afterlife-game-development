@@ -111,7 +111,7 @@ The third playtest said that on a phone the game looked like a wide desktop page
 **Offline**
 - The service worker keeps the game files, so the app starts faster and reopens offline.
 - Game code is fetched network-first, so updates still arrive on the next launch.
-- Character models, art and three.js are cached on first use.
+- three.js, fonts and icons are cached on first use; character models and art are checked for updates on each launch and fall back to the saved copy offline.
 - Cloud saves and feedback (`/api/`) are never cached.
 
 **Layout**
