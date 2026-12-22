@@ -97,3 +97,37 @@ Longer goals:
 - The Prism Quarter is built from simple shapes. Shops are entered through their door menus, not walk-in interiors.
 - The courier picks a random destination. There is no parcel prop in the character's hands yet.
 - Auto quality is tested in a software-rendered browser only. Real GPUs should stay on High.
+
+## Phone app (installable, phone-shaped layout)
+
+The third playtest said that on a phone the game looked like a wide desktop page. It is now an installable web app (PWA).
+
+**Installing**
+- **Android / Chrome / Edge:** the title screen shows **Install the app**, which opens the browser's own install prompt. The button only appears when the browser offers installation.
+- **iPhone / iPad (Safari):** Safari has no install prompt, so the same button shows the Share → Add to Home Screen steps, in English or French.
+- Once installed, the game opens **full screen from its home-screen icon**, with no browser bar. The icon is the crown from the title art. Inside the installed app, the button hides.
+- Files: `manifest.webmanifest`, `sw.js`, `js/app.js` and `assets/icons/`.
+
+**Offline**
+- The service worker keeps the game files, so the app starts faster and reopens offline.
+- Game code is fetched network-first, so updates still arrive on the next launch.
+- Character models, art and three.js are cached on first use.
+- Cloud saves and feedback (`/api/`) are never cached.
+
+**Layout**
+- **Upright phones:**
+  - the title art fits the screen width, with the menu below it;
+  - the HUD shrinks to a compact name panel, a narrow tracker and an icon-only menu column on the right;
+  - the minimap is hidden to leave room for the joystick and buttons.
+- **Phones held sideways:** the title menu becomes one row under the logo, and the creator's camera buttons move to the top.
+- **Notch and home bar:** the HUD stays inside the screen's safe area.
+
+**Tests**
+- `tools/e2e/app.js` checks:
+  - the manifest and its icons;
+  - that the service worker takes control;
+  - that the game reopens offline;
+  - that the install button appears only where installing is possible;
+  - the French iPhone steps;
+  - that the portrait HUD pieces do not overlap.
+- `tools/e2e/touch.js` checks the sideways layout.

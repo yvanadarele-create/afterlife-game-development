@@ -5,7 +5,7 @@
 # and a hook script exposes game state to the tests as window.__g. Needs Playwright with Chromium.
 set -e
 ROOT=$(cd "$(dirname "$0")/../.." && pwd); A=$ROOT/apps/web-prototype; OUT=${1:-$ROOT/.e2e-srv}
-mkdir -p "$OUT"; cp -r "$A/js" "$A/locales" "$A/chars" "$A/assets" "$OUT/"
+mkdir -p "$OUT"; cp -r "$A/js" "$A/locales" "$A/chars" "$A/assets" "$A/manifest.webmanifest" "$A/sw.js" "$OUT/"
 if [ ! -d "$OUT/package" ]; then (cd "$OUT" && npm pack three@0.147.0 >/dev/null && tar xzf three-0.147.0.tgz); fi
 sed -e 's#https://cdn.jsdelivr.net/npm/three@0.147.0/#/package/#g' \
     -e 's#<script src="js/game.js"></script>#<script src="js/game.js"></script>\n<script src="hook.js"></script>#' \
