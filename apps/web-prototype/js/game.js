@@ -450,6 +450,13 @@ cv.addEventListener('pointerdown',e=>{audioInit();drag={id:e.pointerId,x:e.clien
 cv.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;
  if(mode==='creator'){cRot+=dx*.01;return}if(mode!=='play'||overlayOpen())return;lookBy(dx,dy,isTouch?1.4:1)});
 cv.addEventListener('pointerup',()=>drag=null);cv.addEventListener('pointercancel',()=>drag=null);
+// mouse look without holding a button: a click on the game locks the pointer (desktop only)
+let lockTold=false;
+cv.addEventListener('click',()=>{if(isTouch||mode!=='play'||overlayOpen()||document.pointerLockElement||!cv.requestPointerLock)return;
+ try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(e){}});
+document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement===cv&&!lockTold){lockTold=true;toast(t('toast.mouseLook'))}});
+document.addEventListener('mousemove',e=>{if(document.pointerLockElement!==cv||mode!=='play'||overlayOpen())return;lookBy(e.movementX,e.movementY,1)});
+const freeMouse=()=>{if(document.pointerLockElement)document.exitPointerLock()};
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('wheel',e=>{if(mode==='creator'){cZoom=clamp(cZoom-e.deltaY*.0015,0,1);return}if(mode!=='play'||overlayOpen())return;camD=clamp(camD+e.deltaY*.006,2.2,9);SET.camDist=camD;clearTimeout(wheelTm);wheelTm=setTimeout(saveSettings,500)},{passive:true});
 let wheelTm=null;
@@ -847,15 +854,15 @@ glow=SET.glow&&!!composer;applyQuality(SET.quality==='auto'?qualStart():SET.qual
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();if(composer)composer.setSize(w,h);
  const cw=w>700?w-400:w,ch=w>700?h:h*.42;ccam.aspect=cw/ch;ccam.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
-function loop(){requestAnimationFrame(loop);const raw=clock.getDelta(),dt=Math.min(raw,.05);T+=dt;pollGamepad(dt);if(mode==='play'&&!document.hidden)qualTick(raw);
+function loop(){requestAnimationFrame(loop);const raw=clock.getDelta(),dt=Math.min(raw,.1);/* up to 10 fps still runs at real speed: no slow motion on slower computers */T+=dt;pollGamepad(dt);if(mode==='play'&&!document.hidden)qualTick(raw);
  if(mode==='creator'){const w=innerWidth,h=innerHeight;const wide=w>700;
   if(cChar){cChar.rotation.y=cRot+Math.sin(T*.4)*.25;animChar(cChar,0,dt)}
   cZoomS=lerp(cZoomS,cZoom,clamp(dt*8,0,1));const fy=lerp(.95,1.52,cZoomS),fd=lerp(4.6,1.25,cZoomS);ccam.position.set(0,fy+.2*(1-cZoomS),fd);ccam.lookAt(0,fy-.02,0);
   renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);renderer.setClearColor('#1a1240');renderer.clear();
   if(wide){renderer.setViewport(400,0,w-400,h);renderer.setScissor(400,0,w-400,h)}else{renderer.setViewport(0,h*.58,w,h*.42);renderer.setScissor(0,h*.58,w,h*.42)}
   renderer.setScissorTest(true);renderer.render(cscene,ccam);renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);return}
- const paused=overlayOpen()||mode!=='play';
- if(S&&!paused){updatePlayer(dt);tickTime(dt)}else if(player&&S){animChar(player,0,dt)}
+ const paused=overlayOpen()||mode!=='play';if(paused&&document.pointerLockElement)freeMouse();
+ if(S&&!paused){const n=Math.ceil(dt/.034);for(let i=0;i<n;i++)updatePlayer(dt/n);tickTime(dt)}else if(player&&S){animChar(player,0,dt)}
  if(S&&(mode==='play'||mode==='intro')&&!pauseOpen)updateNPCs(dt);
  // world animation
  crystal.rotation.y+=dt*.5;crystal.position.y=5+Math.sin(T*.9)*.25;shards.forEach((s,i)=>{const a=T*.7+i*Math.PI/2;s.position.set(Math.cos(a)*2.3,4.6+Math.sin(T*1.3+i)*.5,Math.sin(a)*2.3);s.rotation.y+=dt*2});

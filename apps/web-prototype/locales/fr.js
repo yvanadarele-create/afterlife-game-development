@@ -517,7 +517,7 @@ I18N.add('fr',{
 'memo.collapse':`Effondrement dû à l'épuisement.`,
 /* ---------- lieux : intérieurs, régions, voyages ---------- */
 'hud.map':`Carte`,'act.walk':`Marcher / trottiner (bascule)`,'act.map':`Carte du monde`,
-'toast.walkOn':`Tu marches. Appuie encore pour trottiner.`,'toast.walkOff':`Tu trottines.`,
+'toast.mouseLook':`Vue à la souris activée : bouge la souris pour tourner la caméra. Appuie sur Échap pour libérer le curseur.`,'toast.walkOn':`Tu marches. Appuie encore pour trottiner.`,'toast.walkOff':`Tu trottines.`,
 'toast.arrive':`Tu arrives : {place}.`,
 'spot.exit':`Sortir`,'spot.counter':`Aller au comptoir`,'spot.desk':`Parler à l'accueil`,'spot.lecture':`Aller à l'amphithéâtre`,'spot.library':`Parcourir la bibliothèque`,
 'spot.mirror':`Changer de look devant le miroir`,'spot.bed':`Ton lit`,'spot.wardrobe':`Ouvrir ta garde-robe`,'spot.kitchen':`Kitchenette`,

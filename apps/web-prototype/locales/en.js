@@ -517,7 +517,7 @@ I18N.add('en',{
 'memo.collapse':`Collapsed from exhaustion.`,
 /* ---------- areas: interiors, regions, travel ---------- */
 'hud.map':`Map`,'act.walk':`Walk / jog (toggle)`,'act.map':`World map`,
-'toast.walkOn':`Walking. Press again to jog.`,'toast.walkOff':`Jogging.`,
+'toast.mouseLook':`Mouse look on: move the mouse to turn the camera. Press Esc to free the cursor.`,'toast.walkOn':`Walking. Press again to jog.`,'toast.walkOff':`Jogging.`,
 'toast.arrive':`You arrive at {place}.`,
 'spot.exit':`Go outside`,'spot.counter':`Go to the counter`,'spot.desk':`Speak to the front desk`,'spot.lecture':`Go to the lecture hall`,'spot.library':`Browse the library`,
 'spot.mirror':`Try a new look in the mirror`,'spot.bed':`Your bed`,'spot.wardrobe':`Open your wardrobe`,'spot.kitchen':`Kitchenette`,

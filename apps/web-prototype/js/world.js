@@ -108,18 +108,18 @@ try{composer=new THREE.EffectComposer(renderer);composer.addPass(new THREE.Rende
 /* Graphics quality. 'auto' starts high (medium on phones and tablets) and steps down while the frame
    rate stays under 42 fps, so movement stays smooth on slower computers. It never steps back up by
    itself, which avoids flickering between levels; the player can pick a level in Settings. */
-const QUAL={high:{pr:1.75,sh:2048,bloom:1},medium:{pr:1.25,sh:1024,bloom:1},low:{pr:.85,sh:512,bloom:0}};
+const QUAL={high:{pr:1.75,sh:2048,bloom:1,shadow:1},medium:{pr:1,sh:1024,bloom:0,shadow:1},low:{pr:.75,sh:512,bloom:0,shadow:0}};
 let qualNow='high',qualAcc=0,qualN=0,qualWait=3;
-const qualStart=()=>matchMedia('(pointer:coarse)').matches||Math.min(innerWidth,innerHeight)<560?'medium':'high';
+const qualStart=()=>'medium';// Auto starts at Medium everywhere and steps down if frames drop; pick High in Settings on a strong computer
 function applyQuality(q){if(!QUAL[q])q='high';qualNow=q;const Q=QUAL[q];
- renderer.setPixelRatio(Math.min(devicePixelRatio||1,Q.pr));
+ renderer.setPixelRatio(Math.min(devicePixelRatio||1,Q.pr));sun.castShadow=!!Q.shadow;
  if(sun.shadow.mapSize.x!==Q.sh){sun.shadow.mapSize.set(Q.sh,Q.sh);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
  if(composer&&composer.setPixelRatio)composer.setPixelRatio(Math.min(devicePixelRatio||1,Q.pr));
  qualAcc=0;qualN=0;qualWait=3;if(typeof resize==='function')resize()}
 const qualBloom=()=>QUAL[qualNow].bloom===1;
 function qualTick(raw){if(SET.quality!=='auto'||qualNow==='low')return;if(qualWait>0){qualWait-=raw;return}
- qualAcc+=raw;qualN++;if(qualAcc<4)return;const fps=qualN/qualAcc;qualAcc=0;qualN=0;
- if(fps<42){applyQuality(qualNow==='high'?'medium':'low');if(typeof toast==='function')toast(t('set.q.lowered',{q:t('set.q.'+qualNow)}))}}
+ qualAcc+=raw;qualN++;if(qualAcc<2)return;const fps=qualN/qualAcc;qualAcc=0;qualN=0;
+ if(fps<45){applyQuality(qualNow==='high'?'medium':'low');if(typeof toast==='function')toast(t('set.q.lowered',{q:t('set.q.'+qualNow)}))}}
 // the shadow box follows the player (snapped to a grid so shadow edges do not shimmer)
 function followSun(p){const gx=Math.round(p.x/4)*4,gz=Math.round(p.z/4)*4;sun.position.x+=gx;sun.position.z+=gz;sun.target.position.set(gx,0,gz);sun.target.updateMatrixWorld()}
 
