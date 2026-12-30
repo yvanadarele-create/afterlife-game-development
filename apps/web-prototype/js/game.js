@@ -6,7 +6,7 @@ let S=null;
 const SAVE_V=3;
 function fresh(look,name){return{v:SAVE_V,name,look,day:1,min:8*60,money:60,energy:90,hunger:75,rep:0,stage:0,qi:0,ambition:null,amb:{},freeNights:0,visited:{},
  tut:{d:{},done:false},skills:Object.fromEntries(SK.map(k=>[k,0])),owned:FREE_OUTFITS().concat(FREE_OUTFITS().includes(look.outfit)?[]:[look.outfit]),cour:{job:null,runs:0,earned:0},job:{hired:false,shifts:0,rank:0},edu:{enrolled:false,lessons:0,passed:false,failDay:0},
- rel:Object.fromEntries(Object.keys(NPCS).map(k=>[k,{v:k==='lio'?-5:0,met:false,last:0,mem:[]}])),food:0,foodOut:null,flags:{},log:[],pos:[0,22],area:'crown',debt:0,run:0}}
+ rel:Object.fromEntries(Object.keys(NPCS).map(k=>[k,{v:k==='lio'?-5:0,met:false,last:0,mem:[]}])),food:0,foodOut:null,flags:{},log:[],pos:[0,22],area:'crown',debt:0,run:0,road:{lv:0,best:{},run:null,follow:1}}}
 const FREE_OUTFITS=()=>Object.keys(OUTFITS).filter(k=>!OUTFITS[k].npc&&OUTFITS[k].p===0);
 function migrate(d){if(!d)return null;
  if(d.v===1){// stage-1 saves: an 8-step main path → missions
@@ -15,7 +15,7 @@ function migrate(d){if(!d)return null;
   d.ambition=null;d.amb={};d.freeNights=0;d.visited={};d.tut={d:{},done:true};d.v=2}
  if(d.v===2){// the Prism Quarter mission is now mission 3; later missions move up by one
   if(d.qi>=2)d.qi++;d.v=3}
- if(d.v!==SAVE_V)return null;
+ if(d.v!==SAVE_V)return null;roadFix(d);
  d.cour=d.cour||{job:null,runs:0,earned:0};if(d.cour.job)d.cour.job.t0=null;
  d.owned=Array.from(new Set((d.owned||[]).concat(FREE_OUTFITS())));
  d.look.voice=d.look.voice||'Warm';d.area=AREAS[d.area]?d.area:'crown';for(const k in NPCS)if(!d.rel[k])d.rel[k]={v:0,met:false,last:0,mem:[]};d.visited=d.visited||{};d.amb=d.amb||{};d.tut=d.tut||{d:{},done:true};d.tut.d=d.tut.d||{};return d}
@@ -298,7 +298,7 @@ function leaveInterior(){const A=AREA;enterArea('crown',A.door.out)}
 function placeNPCs(){for(const id in npcObj){const tg=sched(id),o=npcObj[id];if(tg&&(tg[2]||'crown')===AREA.id){o.ch.position.set(tg[0],0,tg[1]);o.ch.visible=true}else o.ch.visible=false}
  for(const c of CIT){const here=(c.area||'crown')===AREA.id;c.ch.visible=here;if(here&&c.home){const p=c.home();c.ch.position.set(p[0],0,p[1])}}}
 /* ---- world map (M) ---- */
-function worldMap(){if(mode!=='play'||overlayOpen())return;const R=[['crown','#d9d2ee'],['prism','#9fb4ff'],['verdant','#7fd88f'],['azure','#3fd2e0'],['ash','#d07a5a'],['celestial','#b48cff']];
+function worldMap(){if(mode!=='play'||overlayOpen())return;if(roadOn())return roadMap(false);const R=[['crown','#d9d2ee'],['prism','#9fb4ff'],['verdant','#7fd88f'],['azure','#3fd2e0'],['ash','#d07a5a'],['celestial','#b48cff']];
  const here=AREA.kind==='in'?'crown':AREA.id;
  modal(`<h3>${esc(t('map.title'))}</h3><p>${esc(t('map.sub'))}</p><div class="wmap">${R.map(([k,c])=>{const later=k==='ash'||k==='celestial';
   return`<div class="reg${k===here?' here':''}${later?' later':''}"><i style="background:${c}"></i><b>${esc(t('loc.'+k))}</b><span>${esc(t('map.'+k))}</span><em>${esc(k===here?t('map.here'):later?t('ui.later'):k==='crown'?t('map.home'):k==='prism'?t('map.bridge'):t('map.ferry',{p:FARE}))}</em></div>`}).join('')}</div><button class="btn gold" data-close>${esc(t('ui.close'))}</button>`)}
@@ -426,6 +426,7 @@ addEventListener('keydown',e=>{
  if(bindsOf('character').includes(c)){e.preventDefault();return toggleJournal('character')}
  if(journalOpen)return;
  if(bindsOf('interact').includes(c)){e.preventDefault();return interact()}
+ if(roadOn()&&!e.repeat){if(bindsOf('attack').includes(c)){e.preventDefault();return roadAttack()}if(bindsOf('dodge').includes(c)){e.preventDefault();return roadDodge()}if(bindsOf('burst').includes(c)){e.preventDefault();return roadBurst()}}
  if(bindsOf('jump').includes(c)){e.preventDefault();if(!e.repeat)jumpBuf=.15}
  if(SET.toggleRun&&bindsOf('run').includes(c)&&!e.repeat)runToggled=!runToggled;
  if(bindsOf('walk').includes(c)&&!e.repeat){walkMode=!walkMode;toast(t(walkMode?'toast.walkOn':'toast.walkOff'))}
@@ -456,6 +457,8 @@ cv.addEventListener('click',()=>{if(isTouch||mode!=='play'||overlayOpen()||docum
  try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(e){}});
 document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement===cv&&!lockTold){lockTold=true;toast(t('toast.mouseLook'))}});
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement!==cv||mode!=='play'||overlayOpen())return;lookBy(e.movementX,e.movementY,1)});
+// inside a level, a click attacks once the mouse is captured; the right button dodges
+document.addEventListener('mousedown',e=>{if(document.pointerLockElement!==cv||!roadOn())return;if(e.button===0)roadAttack();else if(e.button===2)roadDodge()});
 const freeMouse=()=>{if(document.pointerLockElement)document.exitPointerLock()};
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('wheel',e=>{if(mode==='creator'){cZoom=clamp(cZoom-e.deltaY*.0015,0,1);return}if(mode!=='play'||overlayOpen())return;camD=clamp(camD+e.deltaY*.006,2.2,9);SET.camDist=camD;clearTimeout(wheelTm);wheelTm=setTimeout(saveSettings,500)},{passive:true});
@@ -482,7 +485,7 @@ function pollGamepad(dt){const pads=navigator.getGamepads?navigator.getGamepads(
   if(edge(13)&&btns.length)btns[(i+1)%btns.length].focus();if(edge(12)&&btns.length)btns[(i-1+btns.length)%btns.length].focus();if(edge(0)&&i>=0)btns[i].click();if(edge(1)&&!panelLock)closePanel();return}
  if(journalOpen){if(edge(1)||edge(3))toggleJournal();return}
  if(pauseOpen||settingsOpen||modalOpen){if(edge(1))escape();return}
- if(edge(0))jumpBuf=.15;if(edge(2))interact();if(edge(3))toggleJournal('missions');if(edge(8))toggleJournal('character')}
+ if(edge(0))jumpBuf=.15;if(edge(2))roadOn()&&!near?roadAttack():interact();if(roadOn()){if(edge(1))roadDodge();if(edge(4))roadBurst()}if(edge(3))toggleJournal('missions');if(edge(8))toggleJournal('character')}
 
 /* ================= INTERACTION ================= */
 const SPOTS=[
@@ -516,7 +519,7 @@ let near=null,nearKey='';
 function findNear(){if(!player)return;let best=null,bs=1e9;const px=ppos.x,pz=ppos.z,fx=Math.sin(face),fz=Math.cos(face);
  const score=(x,z,range)=>{const dx=x-px,dz=z-pz,d=Math.hypot(dx,dz);if(d>range)return 1e9;const dot=d>.01?(dx*fx+dz*fz)/d:1;if(dot<-.35&&d>1.3)return 1e9;return d*(1.4-dot*.4)};// prefer what you are facing
  for(const id in npcObj){const o=npcObj[id];if(!o.ch.visible)continue;const s=score(o.ch.position.x,o.ch.position.z,2.7);if(s<bs){bs=s;best={l:S.rel[id].met?t('prompt.talk',{name:first(id)}):t('prompt.stranger'),f:()=>talk(id),npc:id,k:'n'+id}}}
- if(!best)for(const s of SPOTS){if(s.a!==AREA.id)continue;const d=Math.hypot(s.p[0]-px,s.p[1]-pz);if(d<s.r&&(!s.rin||d>s.rin)&&d<bs){bs=d;best={l:t(s.l||'spot.'+s.id),f:s.f,k:'s'+s.id}}}
+ if(!best)for(const s of SPOTS){if(s.a!==AREA.id||s.on&&!s.on())continue;const d=Math.hypot(s.p[0]-px,s.p[1]-pz);if(d<s.r&&(!s.rin||d>s.rin)&&d<bs){bs=d;best={l:t(s.l||'spot.'+s.id),f:s.f,k:'s'+s.id}}}
  if(!best)for(const c of CIT){if(!c.ch.visible)continue;const s=score(c.ch.position.x,c.ch.position.z,2.1);if(s<bs){bs=s;best={l:t('prompt.citizen'),f:()=>{gain('Social',1);panel({title:t('cit.title'),text:`“${t('cit.'+(c.rline||c.line))}”`})},k:'c'}}}
  near=best;const pr=$('prompt');
  if(best&&!overlayOpen()){const key=best.k+best.l+I18N.lang+bindsOf('interact')[0];if(key!==nearKey){nearKey=key;pr.innerHTML=isTouch?`<kbd class="g">${esc(t('touch.use'))}</kbd>${esc(best.l)}`:`${kbd('interact','g')}${esc(best.l)}`}pr.classList.remove('hide')}else{pr.classList.add('hide');nearKey=''}
@@ -541,7 +544,7 @@ function collide(p,r){for(const b of COLL){const cx=clamp(p.x,b.x0,b.x1),cz=clam
 function moveInput(){let x=0,z=0;if(held('forward'))z-=1;if(held('back'))z+=1;if(held('left'))x-=1;if(held('right'))x+=1;x+=joy.x+(GP.mx||0);z+=joy.y+(GP.my||0);const m=Math.hypot(x,z);if(m>1){x/=m;z/=m}return{x,z,m:Math.min(1,m)}}
 function updatePlayer(dt){const I=moveInput();
  const wantRun=(SET.toggleRun?runToggled:held('run'))||touchRun||!!GP.run;
- const canRun=S.energy>3,moving=I.m>.12;
+ const canRun=S.energy>3||roadOn(),moving=I.m>.12;
  if(wantRun&&!canRun&&moving&&T-tiredWarn>20){tiredWarn=T;toast(t('warn.tooTired'))}
  const sprint=wantRun&&canRun&&moving,running=sprint;runT=sprint?runT+dt:0;
  let tx=0,tz=0;
@@ -549,7 +552,8 @@ function updatePlayer(dt){const I=moveInput();
   const d=wrapA(Math.atan2(mx,mz)-face),rate=(onGround?10:4)*dt;face=wrapA(face+clamp(d*(1-Math.exp(-dt*16)),-rate,rate));
   const sp=(sprint?MV.sprint:walkMode?MV.walk:MV.run)*clamp(I.m*1.25,.4,1)*(Math.abs(d)>1.9?.45:Math.abs(d)>1.1?.8:1);
   tx=mx*sp;tz=mz*sp;
-  if(sprint){S.energy=clamp(S.energy-dt*.5,0,100);S.run+=dt;if(S.run>8){S.run=0;gain('Physical',2)}}}
+  if(sprint&&!roadOn()){S.energy=clamp(S.energy-dt*.5,0,100);S.run+=dt;if(S.run>8){S.run=0;gain('Physical',2)}}}
+ if(roadOn())[tx,tz]=roadSteer(tx,tz);// attacks, dodges and blows limit or replace the walking speed
  const cur=Math.hypot(vel.x,vel.z),tgt=Math.hypot(tx,tz);let acc=(tgt>=cur?MV.acc:MV.dec)*(onGround?1:MV.air);
  let dx=tx-vel.x,dz=tz-vel.z;const dl=Math.hypot(dx,dz),st=acc*dt;if(dl>st){dx*=st/dl;dz*=st/dl}vel.x+=dx;vel.z+=dz;
  // jump with a short input buffer and coyote time, so it feels responsive
@@ -560,7 +564,7 @@ function updatePlayer(dt){const I=moveInput();
  if(ppos.y<=0&&!onGround){const impact=-vel.y;ppos.y=0;vel.y=0;onGround=true;airT=0;if(impact>3){gesture(player,'Land');landDip=Math.min(.16,impact*.022);vel.x*=.55;vel.z*=.55}}
  if(onGround)ppos.y=0;
  collide(ppos,.45);player.position.copy(ppos);player.rotation.y=face;
- const hs=Math.hypot(vel.x,vel.z);animChar(player,hs,dt,!onGround&&airT>.08);
+ const hs=Math.hypot(vel.x,vel.z);if(roadOn())tickFighter(dt);(roadOn()?roadAnim:animChar)(player,hs,dt,!onGround&&airT>.08);
  // tutorial progress
  if(!S.tut.done){tutStat.moved+=hs*dt;if(running)tutStat.ran+=dt;const c=tutCur();
   if(c&&c.id==='move'&&tutStat.moved>3.5)tutEvent('move');else if(c&&c.id==='look'&&tutStat.look>1.1)tutEvent('look');else if(c&&c.id==='run'&&tutStat.ran>1.2)tutEvent('run')}
@@ -638,7 +642,7 @@ function updateHUD(){if(!S)return;$('hName').textContent=S.name;const L=charLeve
  $('kQ').textContent=keyLabel(bindsOf('quests')[0]);$('kM').textContent=keyLabel(bindsOf('map')[0]);$('kC').textContent=keyLabel(bindsOf('character')[0]);
  updateTracker()}
 let trkKey='';
-function updateTracker(force){if(!S)return;const el=$('trk'),q=curQ();el.classList.toggle('mini',!!SET.trackerMin);
+function updateTracker(force){if(!S)return;const el=$('trk'),q=curQ();if(roadOn())return roadTracker(el,force);el.classList.toggle('mini',!!SET.trackerMin);
  let h;
  if(!q)h=`<div class="hd"><span class="k">${esc(t('trk.free.k'))}</span>${minBtn()}</div><div class="body"><h4>${esc(t('trk.free.t'))}</h4><div class="d">${esc(t('trk.free.d'))}</div></div>`;
  else{const cur=curObj(q);
@@ -647,11 +651,14 @@ function updateTracker(force){if(!S)return;const el=$('trk'),q=curQ();el.classLi
   `<div class="nav"><span class="arr" id="trkArr">↑</span><span id="trkDist"></span></div><div class="rw">${esc(t('trk.reward'))} ${esc(t(`q.${q.id}.r`))}</div></div>`}
  const j=S.cour&&S.cour.job;
  if(j){const left=Math.max(0,j.limit-Math.round(T-(j.t0==null?T:j.t0)));h=`<div class="job"><div class="hd"><span class="k">${esc(t('trk.job'))}</span></div><div class="d">${esc(t('trk.job.to',{place:t('loc.'+j.id),where:t('loc.'+j.a)}))}</div><div class="d">${esc(left>0?t('trk.job.time',{s:left,p:Math.round(j.pay*1.4)}):t('trk.job.late',{p:j.pay}))}</div></div>`+h}
+ h+=roadCard();
  const key=h+I18N.lang;if(key===trkKey&&!force)return;trkKey=key;el.innerHTML=h;
  const mb=el.querySelector('.min');mb.onclick=()=>{SET.trackerMin=!SET.trackerMin;saveSettings();updateTracker(true)}}
 const minBtn=()=>`<button class="min" aria-label="${esc(t(SET.trackerMin?'trk.expand':'trk.collapse'))}" title="${esc(t(SET.trackerMin?'trk.expand':'trk.collapse'))}">${SET.trackerMin?'▸':'▾'}</button>`;
 // where the current objective is; if it is in another area, point to the way there (door, exit or ferry)
-function targetPos(){const j=S.cour&&S.cour.job;if(j)return routeTo(j.a,j.p,3.2);
+function targetPos(){const rt=roadTarget();if(rt!==undefined)return rt;
+ const j=S.cour&&S.cour.job;if(j)return routeTo(j.a,j.p,3.2);
+ if(roadFollow())return routeTo('crown',[8.6,11.2],4.4);
  const q=curQ();if(!q)return null;const o=curObj(q),tg=o.tg&&o.tg();if(!tg)return null;
  let area,pt;
  if(tg[0]==='@'){const id=tg.slice(1);if(AREAS[id]&&AREAS[id].kind==='in'){area=id;const sp=SPOTS.find(x=>x.a===id&&x.lm===false&&!x.id.endsWith('_exit'));pt=sp.p}
@@ -669,7 +676,7 @@ function routeTo(area,pt,h){if(area===AREA.id)return[pt[0],h,pt[1]];
  if(AREAS[area]&&AREAS[area].kind==='in')return way(area);
  return way('gate')}
 function updateNav(mt){const a=$('trkArr'),d=$('trkDist');if(!a||!d)return;
- if(!mt){a.style.visibility='hidden';const q=curQ(),tg=q&&curObj(q).tg&&curObj(q).tg();d.textContent=tg&&tg[0]!=='@'?t('trk.away',{name:first(tg)}):'';return}
+ if(!mt){a.style.visibility='hidden';if(roadOn()){d.textContent='';return}const q=curQ(),tg=q&&curObj(q).tg&&curObj(q).tg();d.textContent=tg&&tg[0]!=='@'?t('trk.away',{name:first(tg)}):'';return}
  a.style.visibility='';const dx=mt[0]-ppos.x,dz=mt[2]-ppos.z,dist=Math.hypot(dx,dz);const rel=wrapA(Math.atan2(dx,dz)-yawS);a.style.transform=`rotate(${-rel}rad)`;
  d.textContent=dist<3?t('trk.here'):t('trk.dist',{m:Math.round(dist)})}
 // mini-map (north up)
@@ -677,15 +684,16 @@ const mm=$('mm'),mx=mm.getContext('2d');let mmT=0;
 function drawMinimap(mt){const W=mm.width,c=W/2,A=AREA,sc=(W/2-6)/A.mapR;mx.clearRect(0,0,W,W);
  const P=(x,z)=>[c+x*sc,c+z*sc];
  mx.fillStyle='rgba(20,14,50,.85)';mx.beginPath();mx.arc(c,c,W/2,0,7);mx.fill();
- const ground={crown:'#4a3f78',verdant:'#3f7a55',azure:'#8a7a58',prism:'#3a3466'}[A.id]||'#5a4a88';
+ const ground={forest:'#26402f',crown:'#4a3f78',verdant:'#3f7a55',azure:'#8a7a58',prism:'#3a3466'}[A.id]||'#5a4a88';
  mx.fillStyle=ground;mx.strokeStyle='rgba(232,196,106,.7)';mx.lineWidth=2;
  if(A.kind==='in'){const [x0,z0]=P(-A.W/2,-A.D/2);mx.fillRect(x0,z0,A.W*sc,A.D*sc);mx.strokeRect(x0,z0,A.W*sc,A.D*sc)}
  else{const R=(A.R||72)*sc;mx.beginPath();mx.arc(c,c,R,0,7);mx.fill();mx.beginPath();mx.arc(c,c,R,0,7);mx.stroke()}
+ if(A.mini)A.mini(mx,P,sc);
  if(A.id==='crown'){mx.fillStyle='rgba(255,255,255,.12)';for(let i=0;i<4;i++){mx.save();mx.translate(c,c);mx.rotate(i*Math.PI/2);mx.fillRect(-2.5*sc,12*sc,5*sc,46*sc);mx.restore()}}
  if(A.id==='azure'){mx.fillStyle='#3fd2e0';const [x,z]=P(0,22);mx.beginPath();mx.arc(x,z,36*sc,0,7);mx.fill()}
  mx.fillStyle='#8f7fd0';for(const b of COLL){if(b.h<(A.kind==='in'?.8:5)||A.kind==='in'&&(b.x1-b.x0>A.W||b.z1-b.z0>A.D||Math.abs(b.z0)>=A.D/2||Math.abs(b.x0)>=A.W/2&&Math.abs(b.x1)>=A.W/2))continue;const [x0,z0]=P(b.x0,b.z0),[x1,z1]=P(b.x1,b.z1);mx.fillRect(x0,z0,x1-x0,z1-z0)}
  if(A.id==='crown'){mx.fillStyle='#6fe0ff';mx.beginPath();mx.arc(c,c,6*sc,0,7);mx.fill()}
- for(const sp of SPOTS){if(sp.a!==A.id)continue;const [x,z]=P(sp.p[0],sp.p[1]);mx.fillStyle=sp.id.endsWith('_exit')?'#ffd98a':'rgba(255,255,255,.55)';mx.beginPath();mx.arc(x,z,W*.014,0,7);mx.fill()}
+ for(const sp of SPOTS){if(sp.a!==A.id||sp.on&&!sp.on())continue;const [x,z]=P(sp.p[0],sp.p[1]);mx.fillStyle=sp.id.endsWith('_exit')?'#ffd98a':'rgba(255,255,255,.55)';mx.beginPath();mx.arc(x,z,W*.014,0,7);mx.fill()}
  for(const id in npcObj){const o=npcObj[id];if(!o.ch.visible||!S.rel[id].met&&id!=='seren')continue;const [x,z]=P(o.ch.position.x,o.ch.position.z);mx.fillStyle='#d9c2ff';mx.beginPath();mx.arc(x,z,W*.02,0,7);mx.fill()}
  if(mt){const [x,z]=P(mt[0],mt[2]);const r=W*.035+Math.sin(T*4)*W*.006;mx.fillStyle='#ffd76a';mx.beginPath();mx.moveTo(x,z-r);mx.lineTo(x+r,z);mx.lineTo(x,z+r);mx.lineTo(x-r,z);mx.closePath();mx.fill()}
  const [px,pz]=P(ppos.x,ppos.z);mx.save();mx.translate(px,pz);
@@ -854,7 +862,7 @@ glow=SET.glow&&!!composer;applyQuality(SET.quality==='auto'?qualStart():SET.qual
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();if(composer)composer.setSize(w,h);
  const cw=w>700?w-400:w,ch=w>700?h:h*.42;ccam.aspect=cw/ch;ccam.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
-function loop(){requestAnimationFrame(loop);const raw=clock.getDelta(),dt=Math.min(raw,.1);/* up to 10 fps still runs at real speed: no slow motion on slower computers */T+=dt;pollGamepad(dt);if(mode==='play'&&!document.hidden)qualTick(raw);
+function loop(){requestAnimationFrame(loop);const raw=clock.getDelta(),dt=Math.min(raw,.1)*roadTime(raw);/* up to 10 fps still runs at real speed: no slow motion on slower computers */T+=dt;pollGamepad(dt);if(mode==='play'&&!document.hidden)qualTick(raw);
  if(mode==='creator'){const w=innerWidth,h=innerHeight;const wide=w>700;
   if(cChar){cChar.rotation.y=cRot+Math.sin(T*.4)*.25;animChar(cChar,0,dt)}
   cZoomS=lerp(cZoomS,cZoom,clamp(dt*8,0,1));const fy=lerp(.95,1.52,cZoomS),fd=lerp(4.6,1.25,cZoomS);ccam.position.set(0,fy+.2*(1-cZoomS),fd);ccam.lookAt(0,fy-.02,0);
@@ -862,7 +870,7 @@ function loop(){requestAnimationFrame(loop);const raw=clock.getDelta(),dt=Math.m
   if(wide){renderer.setViewport(400,0,w-400,h);renderer.setScissor(400,0,w-400,h)}else{renderer.setViewport(0,h*.58,w,h*.42);renderer.setScissor(0,h*.58,w,h*.42)}
   renderer.setScissorTest(true);renderer.render(cscene,ccam);renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);return}
  const paused=overlayOpen()||mode!=='play';if(paused&&document.pointerLockElement)freeMouse();
- if(S&&!paused){const n=Math.ceil(dt/.034);for(let i=0;i<n;i++)updatePlayer(dt/n);tickTime(dt)}else if(player&&S){animChar(player,0,dt)}
+ if(S&&!paused){const n=Math.ceil(dt/.034);for(let i=0;i<n;i++)updatePlayer(dt/n);if(roadOn())roadTick(dt);else tickTime(dt)}else if(player&&S){(roadOn()?roadAnim:animChar)(player,0,dt)}
  if(S&&(mode==='play'||mode==='intro')&&!pauseOpen)updateNPCs(dt);
  // world animation
  crystal.rotation.y+=dt*.5;crystal.position.y=5+Math.sin(T*.9)*.25;shards.forEach((s,i)=>{const a=T*.7+i*Math.PI/2;s.position.set(Math.cos(a)*2.3,4.6+Math.sin(T*1.3+i)*.5,Math.sin(a)*2.3);s.rotation.y+=dt*2});
@@ -871,17 +879,17 @@ function loop(){requestAnimationFrame(loop);const raw=clock.getDelta(),dt=Math.m
  PODS.forEach(o=>{o.a+=o.sp*dt;o.g.position.set(Math.cos(o.a)*o.r,o.y+Math.sin(T+o.r)*.6,Math.sin(o.a)*o.r);o.g.rotation.y=-o.a+(o.sp>0?0:Math.PI)});
  SPIN.forEach(s=>s.rotation.z+=dt*.3);
  cloudTex.offset.x+=dt*.003;coreGlow.rotation.y+=dt*.3;gateBar.material.opacity=(S&&S.stage>=2?.5:.28)+Math.sin(T*2)*.08;
- const h=S&&mode!=='title'?hour():(9+T*.05)%24;applyTime(h);if(player)followSun(ppos);areaLight();animateArea(dt,T);
+ const h=S&&mode!=='title'?hour():(9+T*.05)%24;applyTime(h);if(player){if(AREA.level)roadLight(dt);followSun(ppos)}areaLight();animateArea(dt,T);
  const mt=mode==='play'&&S?targetPos():null;marker.visible=!!mt;if(mt){marker.position.set(mt[0],mt[1]+Math.sin(T*3)*.15,mt[2]);marker.rotation.y+=dt*2}
  // camera
  if(mode==='title'||!player){const a=T*.04+.6;camera.position.set(Math.cos(a)*34,9+Math.sin(T*.1)*2,Math.sin(a)*34);camera.lookAt(0,6,0)}
  else if(mode==='intro'){cineT+=dt;cineCardT+=dt;if(cineCardT>CINE_LEN)cineNext();const k=clamp(cineT/(CINE_N*CINE_LEN),0,1),e=k*k*(3-2*k);const a=lerp(.4,Math.PI*1.5,e);const r=lerp(58,7,e);
   camera.position.set(Math.cos(a)*r,lerp(34,3.2,e),Math.sin(a)*r+ppos.z*e*.7);camera.lookAt(lerp(0,ppos.x,e),lerp(5,1.5,e),lerp(0,ppos.z,e))}
- else updateCamera(dt,false);
+ else{updateCamera(dt,false);if(roadOn())roadCam(dt)}
  // hud
  if(S&&mode==='play'){updateNav(mt);mmT+=dt;if(mmT>.06){mmT=0;drawMinimap(mt)}}
  hudT+=dt;if(S&&mode==='play'&&hudT>.25){hudT=0;courierTick();updateHUD();findNear();drawHint();if(Math.floor(T)!==lastSec){lastSec=Math.floor(T);if(!paused)checkMain();S.pos=[ppos.x,ppos.z];if(lastSec%20===0&&!paused)save()}}
- if(S&&mode==='play')musicTick();
+ if(S&&mode==='play')roadOn()?roadMusic():musicTick();
  if(glow&&composer&&qualBloom())composer.render();else renderer.render(scene,camera)}
 
 /* ================= BOOT ================= */
