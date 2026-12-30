@@ -1,69 +1,51 @@
 {
  "female": {
   "gender": "female",
-  "hair": {
-   "hair_long": [
-    "hair_long_cap",
-    "hair_long_fall"
-   ],
-   "hair_bob": [
-    "hair_bob_cap",
-    "hair_bob_fall"
-   ],
-   "hair_pony": [
-    "hair_pony_cap",
-    "hair_pony_tail"
-   ],
-   "hair_buns": [
-    "hair_buns_cap",
-    "hair_buns_l",
-    "hair_buns_r"
-   ],
-   "hair_curly": [
-    "hair_curly_cap"
-   ],
-   "hair_pixie": [
-    "hair_pixie_cap"
-   ],
-   "hair_wavy": [
-    "hair_wavy_cap",
-    "hair_wavy_fall"
-   ],
-   "hair_braids": [
-    "hair_braids_cap",
-    "hair_braids_l",
-    "hair_braids_r"
-   ]
-  },
-  "garments": {
-   "top_crop": "top_crop",
-   "top_tee": "top_tee",
-   "top_long": "top_long",
-   "outer_jacket": "outer_jacket",
-   "bottom_shorts": "bottom_shorts",
-   "bottom_pants": "bottom_pants",
-   "bottom_skirt": "bottom_skirt",
-   "dress_mini": "dress_mini",
-   "shoes_boots": "shoes_boots",
-   "top_tank": "top_tank",
-   "outer_vest": "outer_vest",
-   "bottom_capri": "bottom_capri",
-   "shoes_sneakers": "shoes_sneakers"
-  },
   "maskBits": [
-   "top_crop",
-   "top_tee",
-   "top_long",
-   "outer_jacket",
-   "bottom_shorts",
    "bottom_pants",
-   "bottom_skirt",
-   "dress_mini",
-   "shoes_boots",
+   "top_tee",
    "top_tank",
-   "outer_vest",
+   "bottom_shorts",
    "bottom_capri",
-   "shoes_sneakers"
+   "top_crop",
+   "bottom_skirt",
+   "top_long",
+   "dress_mini",
+   "dress_ruffle",
+   "outer_jacket",
+   "outer_vest",
+   "bottom_slacks",
+   "outer_blazer",
+   "shoes_sneakers",
+   "shoes_boots"
+  ],
+  "garments": [
+   "bottom_capri",
+   "bottom_pants",
+   "bottom_shorts",
+   "bottom_skirt",
+   "bottom_slacks",
+   "dress_mini",
+   "dress_ruffle",
+   "outer_blazer",
+   "outer_jacket",
+   "outer_vest",
+   "shoes_boots",
+   "shoes_sneakers",
+   "top_crop",
+   "top_long",
+   "top_tank",
+   "top_tee"
+  ],
+  "hair": [
+   "hair_bob",
+   "hair_braids",
+   "hair_buns",
+   "hair_curly",
+   "hair_long",
+   "hair_pixie",
+   "hair_pony",
+   "hair_wavy"
   ],
   "bodyKeys": [
    "Slim",
@@ -78,6 +60,9 @@
    "LipsFull",
    "EarsPointed",
    "Blink",
+   "MouthOpen",
+   "BrowUp",
+   "BrowDown",
    "Smile"
   ],
   "animations": [
@@ -128,56 +113,41 @@
  },
  "male": {
   "gender": "male",
-  "hair": {
-   "hair_short": [
-    "hair_short_cap"
-   ],
-   "hair_textured": [
-    "hair_textured_cap"
-   ],
-   "hair_buzz": [
-    "hair_buzz_cap"
-   ],
-   "hair_medium": [
-    "hair_medium_cap",
-    "hair_medium_fall"
-   ],
-   "hair_afro": [
-    "hair_afro_cap"
-   ],
-   "hair_curly": [
-    "hair_curly_cap"
-   ],
-   "hair_bun": [
-    "hair_bun_cap",
-    "hair_bun_knot"
-   ],
-   "hair_shoulder": [
-    "hair_shoulder_cap",
-    "hair_shoulder_fall"
-   ]
-  },
-  "garments": {
-   "top_tee": "top_tee",
-   "top_long": "top_long",
-   "outer_jacket": "outer_jacket",
-   "bottom_shorts": "bottom_shorts",
-   "bottom_pants": "bottom_pants",
-   "shoes_boots": "shoes_boots",
-   "top_tank": "top_tank",
-   "outer_vest": "outer_vest",
-   "shoes_sneakers": "shoes_sneakers"
-  },
   "maskBits": [
+   "bottom_pants",
    "top_tee",
+   "top_tank",
+   "bottom_shorts",
    "top_long",
    "outer_jacket",
-   "bottom_shorts",
-   "bottom_pants",
-   "shoes_boots",
-   "top_tank",
    "outer_vest",
-   "shoes_sneakers"
+   "bottom_slacks",
+   "outer_blazer",
+   "shoes_sneakers",
+   "shoes_boots"
+  ],
+  "garments": [
+   "bottom_pants",
+   "bottom_shorts",
+   "bottom_slacks",
+   "outer_blazer",
+   "outer_jacket",
+   "outer_vest",
+   "shoes_boots",
+   "shoes_sneakers",
+   "top_long",
+   "top_tank",
+   "top_tee"
+  ],
+  "hair": [
+   "hair_afro",
+   "hair_bun",
+   "hair_buzz",
+   "hair_curly",
+   "hair_medium",
+   "hair_short",
+   "hair_shoulder",
+   "hair_textured"
   ],
   "bodyKeys": [
    "Slim",
@@ -192,6 +162,9 @@
    "LipsFull",
    "EarsPointed",
    "Blink",
+   "MouthOpen",
+   "BrowUp",
+   "BrowDown",
    "Smile"
   ],
   "animations": [

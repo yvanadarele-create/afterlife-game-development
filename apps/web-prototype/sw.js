@@ -3,8 +3,8 @@
    three.js (a fixed version), fonts and icons: cache first. Character models and art are network first like the code:
    the browser revalidates them cheaply, so an updated model reaches players on their next launch.
    The API (/api/) is never cached: cloud saves and feedback always go to the server. */
-const CACHE='afterlife-v2';
-const SHELL=['./','index.html','manifest.webmanifest','js/i18n.js','locales/en.js','locales/fr.js','js/settings.js','js/world.js','js/areas.js','js/game.js','js/cloud.js','js/app.js','assets/icons/icon-192.png'];
+const CACHE='afterlife-v3';
+const SHELL=['./','index.html','manifest.webmanifest','js/i18n.js','locales/en.js','locales/fr.js','js/settings.js','js/look.js','js/world.js','js/motion.js','js/characters.js','js/areas.js','js/game.js','js/cloud.js','js/app.js','assets/icons/icon-192.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);

@@ -602,16 +602,17 @@ function updateCamera(dt,snap){const k=snap?1:1-Math.exp(-dt*18);yawS=yawS+wrapA
 /* ================= NPC UPDATE ================= */
 const tmpV=new THREE.Vector3();
 function sched(id){return NPCS[id].sched(hour())}
-function updateNPCs(dt){if(!S)return;for(const id in npcObj){const o=npcObj[id],ch=o.ch,tg=sched(id);
+function updateNPCs(dt){if(!S||!player)return;for(const id in npcObj){const o=npcObj[id],ch=o.ch,tg=sched(id);
   if(!tg||(tg[2]||'crown')!==AREA.id){ch.visible=false;continue}
   if(!ch.visible){ch.visible=true;ch.position.set(tg[0],0,tg[1])}
   const dx=tg[0]-ch.position.x,dz=tg[1]-ch.position.z,d=Math.hypot(dx,dz);let spd=0;
   const busy=panelOpen&&near&&near.npc===id;
   if(d>.3&&!busy){spd=Math.min(2.4,d*2);ch.position.x+=dx/d*spd*dt;ch.position.z+=dz/d*spd*dt;collideNPC(ch.position);ch.rotation.y=Math.atan2(dx,dz)}
   else{const pd=Math.hypot(ppos.x-ch.position.x,ppos.z-ch.position.z);if(pd<5){const a=Math.atan2(ppos.x-ch.position.x,ppos.z-ch.position.z);ch.rotation.y+=wrapA(a-ch.rotation.y)*clamp(dt*5,0,1)}}
-  ch.userData.talk=busy;animChar(ch,spd,dt)}
+  ch.userData.talk=busy;ch.userData.look=ppos;animChar(ch,spd,dt)}
+ player.userData.look=near&&near.npc&&npcObj[near.npc]?npcObj[near.npc].ch.position:null;
  const nightHide=hour()>=22||hour()<6;
- for(const c of CIT){c.ch.visible=(c.area||'crown')===AREA.id&&!(nightHide&&c.night);if(!c.ch.visible)continue;
+ for(const c of CIT){c.ch.visible=(c.area||'crown')===AREA.id&&!(nightHide&&c.night);if(!c.ch.visible)continue;c.ch.userData.look=ppos;
   if(!c.t||c.wait>0){c.wait-=dt;if(c.wait<=0||!c.t){const a=Math.random()*Math.PI*2,r=9+Math.random()*27;c.t=c.home?c.home():[Math.cos(a)*r,Math.sin(a)*r];if(c.wait<=0)c.wait=0}animChar(c.ch,0,dt);if(c.wait>0)continue}
   const dx=c.t[0]-c.ch.position.x,dz=c.t[1]-c.ch.position.z,d=Math.hypot(dx,dz);
   if(d<.4){c.wait=2+Math.random()*6;c.t=null;animChar(c.ch,0,dt);continue}
@@ -623,8 +624,8 @@ function collideNPC(p){for(const c of CIRC){const dx=p.x-c.x,dz=p.z-c.z,d=Math.h
 const charLevel=()=>1+SK.reduce((n,k)=>n+lvl(S.skills[k]||0),0);
 /* the HUD portrait is the player's own character, rendered once into a small canvas whenever the look changes */
 let porR=null,porKey='',porFail=false;
-function drawPortrait(){if(!S||!CHAR.ready||porFail||mode!=='play')return;const key=JSON.stringify(S.look);if(key===porKey)return;porKey=key;
- try{if(!porR){porR=new THREE.WebGLRenderer({canvas:$('hPor'),antialias:true,alpha:true});porR.setPixelRatio(1);porR.setSize(168,168,false)}
+function drawPortrait(){if(!S||!CHAR.ready||porFail||mode!=='play')return;const key=JSON.stringify(S.look)+(charTex.loaded|0);if(key===porKey)return;porKey=key;
+ try{if(!porR){porR=setupRenderer(new THREE.WebGLRenderer({canvas:$('hPor'),antialias:true,alpha:true}));porR.setPixelRatio(1);porR.setSize(168,168,false)}
   const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight('#ffffff','#6a5aa8',1.05));const dl=new THREE.DirectionalLight('#fff3e0',.9);dl.position.set(.8,2.2,3);sc.add(dl);
   const ch=makeChar(S.look);sc.add(ch);ch.updateMatrixWorld(true);
   const fr=frameOf(S.look)==='Masculine'?'M':'F',E=CHAR.info[fr].eye,k=HEIGHT_K[S.look.height]||1;
@@ -791,11 +792,12 @@ function creditsModal(){const li=(p,n)=>Array.from({length:n},(_,i)=>`<li>${esc(
  modal(`<h3>${esc(t('cred.title'))}</h3><p>${esc(t('cred.p'))}</p><b>${esc(t('cred.tech'))}</b><ul>${li('cred.t.',6)}</ul><b>${esc(t('about.works'))}</b><ul>${li('about.w.',10)}</ul><b>${esc(t('about.later'))}</b><ul>${li('about.l.',4)}</ul><p style="font-size:14px;opacity:.75">${esc(t('about.saves'))}</p><button class="btn gold" data-close>${esc(t('ui.close'))}</button>`)}
 
 /* ================= CREATOR ================= */
-const cscene=new THREE.Scene();cscene.background=new THREE.Color('#1a1240');cscene.fog=new THREE.Fog('#1a1240',8,30);
+const cscene=new THREE.Scene();
 const ccam=new THREE.PerspectiveCamera(34,1,.1,100);
-cscene.add(new THREE.HemisphereLight('#f0e8ff','#3a2a70',.5));{const k=new THREE.DirectionalLight('#fff3e0',.75);k.position.set(3,5,4);cscene.add(k);const r=new THREE.DirectionalLight('#9fb4ff',.55);r.position.set(-4,3,-3);cscene.add(r)}
-{const ped=mesh(new THREE.CylinderGeometry(1.1,1.25,.25,40),SM('#4a3a8a',{roughness:.4}),false);ped.position.y=-.125;cscene.add(ped);const ring=mesh(new THREE.TorusGeometry(1.15,.04,8,60),TM('#fff1c4','#e8c46a',1.2),false);ring.rotation.x=Math.PI/2;cscene.add(ring);
- const bg=mesh(new THREE.SphereGeometry(20,24,16),new THREE.MeshBasicMaterial({color:'#2a1c60',side:THREE.BackSide}),false);cscene.add(bg);
+// studio light: a warm key from the front, cool fill, and a violet and a gold light from behind that draw the outline
+cscene.add(new THREE.HemisphereLight('#dfe4ff','#6a5578',.42));for(const [c,i,x,y,z] of [['#fff0dc',.95,1.6,2.6,3.2],['#a98cff',.9,-3.2,2.6,-2.6],['#ffc27a',.7,3.4,2.2,-2.4]]){const l=new THREE.DirectionalLight(c,i);l.position.set(x,y,z);cscene.add(l)}
+{const ped=mesh(new THREE.CylinderGeometry(1.1,1.25,.25,40),SM('#3a2c66',{roughness:.22}),false);ped.position.y=-.125;cscene.add(ped);const ring=mesh(new THREE.TorusGeometry(1.15,.04,8,60),TM('#ffdf9a','#e8b04a',.7),false);ring.rotation.x=Math.PI/2;cscene.add(ring);
+ const bg=mesh(new THREE.SphereGeometry(20,24,16),new THREE.MeshBasicMaterial({side:THREE.BackSide,map:canvasTex(512,256,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#0c0824');g.addColorStop(.42,'#2a1b5c');g.addColorStop(.56,'#5b3a86');g.addColorStop(.62,'#2c1c56');g.addColorStop(1,'#120b2c');x.fillStyle=g;x.fillRect(0,0,w,h);for(let i=0;i<9;i++){const a=i/9*w+18,q=x.createRadialGradient(a,h*.5,2,a,h*.5,34);q.addColorStop(0,i%2?'rgba(255,196,110,.35)':'rgba(170,130,255,.35)');q.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=q;x.fillRect(a-40,h*.5-40,80,80)}})}),false);cscene.add(bg);
  for(let i=0;i<24;i++){const s=mesh(new THREE.OctahedronGeometry(.025+rnd()*.04,0),TM('#b48cff','#8b6cff',.8),false);s.position.set((rnd()-.5)*9,rnd()*4,-3-rnd()*5);cscene.add(s)}}
 let cChar=null,cRot=0,editing=false,cZoom=0,cZoomS=0;
 let CL={name:'',frame:'Feminine',face:'Classic',features:'Natural',species:'Human',body:'Athletic',height:'Average',cw:0,skin:SKINS[2],hair:'Long flow',hairColor:HAIRC[1],eyes:EYES[3],outfit:'street',acc:'None',makeup:'Soft glow',voice:'Warm',anim:'Confident'};
@@ -854,10 +856,10 @@ glow=SET.glow&&!!composer;applyQuality(SET.quality==='auto'?qualStart():SET.qual
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();if(composer)composer.setSize(w,h);
  const cw=w>700?w-400:w,ch=w>700?h:h*.42;ccam.aspect=cw/ch;ccam.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
-function loop(){requestAnimationFrame(loop);const raw=clock.getDelta(),dt=Math.min(raw,.1);/* up to 10 fps still runs at real speed: no slow motion on slower computers */T+=dt;pollGamepad(dt);if(mode==='play'&&!document.hidden)qualTick(raw);
+function loop(){requestAnimationFrame(loop);const raw=clock.getDelta(),dt=Math.min(raw,.1);/* up to 10 fps still runs at real speed: no slow motion on slower computers */T+=dt;LOOK.time.value=T;pollGamepad(dt);if(mode==='play'&&!document.hidden)qualTick(raw);
  if(mode==='creator'){const w=innerWidth,h=innerHeight;const wide=w>700;
   if(cChar){cChar.rotation.y=cRot+Math.sin(T*.4)*.25;animChar(cChar,0,dt)}
-  cZoomS=lerp(cZoomS,cZoom,clamp(dt*8,0,1));const fy=lerp(.95,1.52,cZoomS),fd=lerp(4.6,1.25,cZoomS);ccam.position.set(0,fy+.2*(1-cZoomS),fd);ccam.lookAt(0,fy-.02,0);
+  cZoomS=lerp(cZoomS,cZoom,clamp(dt*8,0,1));const eyeY=CHAR.ready?CHAR.info[frameOf(CL)==='Masculine'?'M':'F'].eye.y*(HEIGHT_K[CL.height]||1):1.6,fy=lerp(.92,eyeY-.06,cZoomS),fd=lerp(4.3,1.15,cZoomS);cscene.environment=LOOK.tier==='low'?null:envMap(renderer,'room');ccam.position.set(0,fy+.2*(1-cZoomS)+.02*cZoomS,fd);ccam.lookAt(0,fy-.02,0);
   renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);renderer.setClearColor('#1a1240');renderer.clear();
   if(wide){renderer.setViewport(400,0,w-400,h);renderer.setScissor(400,0,w-400,h)}else{renderer.setViewport(0,h*.58,w,h*.42);renderer.setScissor(0,h*.58,w,h*.42)}
   renderer.setScissorTest(true);renderer.render(cscene,ccam);renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);return}
@@ -882,7 +884,7 @@ function loop(){requestAnimationFrame(loop);const raw=clock.getDelta(),dt=Math.m
  if(S&&mode==='play'){updateNav(mt);mmT+=dt;if(mmT>.06){mmT=0;drawMinimap(mt)}}
  hudT+=dt;if(S&&mode==='play'&&hudT>.25){hudT=0;courierTick();updateHUD();findNear();drawHint();if(Math.floor(T)!==lastSec){lastSec=Math.floor(T);if(!paused)checkMain();S.pos=[ppos.x,ppos.z];if(lastSec%20===0&&!paused)save()}}
  if(S&&mode==='play')musicTick();
- if(glow&&composer&&qualBloom())composer.render();else renderer.render(scene,camera)}
+ if(glow&&composer&&qualBloom())renderHigh(renderer,composer);else renderer.render(scene,camera)}
 
 /* ================= BOOT ================= */
 function start(d){buildNPCs();buildCitizens();buildRegionCitizens();buildAtelierModels();
