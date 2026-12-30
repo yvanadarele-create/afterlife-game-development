@@ -20,7 +20,10 @@ function foliage(map,o){const m=new THREE.MeshLambertMaterial(Object.assign({map
   #endif
   float wk=${o.root?'uv.y*uv.y':'1.'}*${(o.sway||.1).toFixed(3)};
   transformed.x+=sin(uT*1.3+iw.x*.35+iw.z*.2+position.y*.6)*wk;transformed.z+=cos(uT*1.05+iw.z*.4+position.x*.7)*wk*.7;`);
-  s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>',THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0','1.0'))};
+  s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>',THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0','1.0'))
+   // plants dissolve when the camera pushes into them, so they never hide the player
+   .replace('#include <alphatest_fragment>',`#include <alphatest_fragment>
+   float nearK=smoothstep(${o.root?'2.6,5.2':'1.6,3.4'},length(vViewPosition));if(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>nearK)discard;`)};
  return m}
 function mergeGeo(list){let n=0,m=0;for(const g of list){n+=g.attributes.position.count;m+=g.index.count}
  const p=new Float32Array(n*3),no=new Float32Array(n*3),u=new Float32Array(n*2),ix=new Uint32Array(m);let a=0,b=0;
@@ -96,7 +99,7 @@ function buildForest(){const A=AREAS.forest;if(A.lv)return A.lv;const {G,sd,mout
  const barkM=new THREE.MeshLambertMaterial({map:wTex('bark',1,2,3),normalMap:wTex('bark_n',0,2,3)}),rockM=new THREE.MeshLambertMaterial({map:wTex('rock',1,1),normalMap:wTex('rock_n',0,1)});
  lv.barkM=barkM;lv.rockM=rockM;
  const leafM=[foliage(wTex('leaves',1),{sway:.09,mat:{color:'#ffffff'}}),foliage(wTex('leaves',1),{sway:.09,mat:{color:'#e6d49a'}}),foliage(wTex('leaves',1),{sway:.05,mat:{color:'#a9c49a'}})];
- const fernM=foliage(wTex('fern',1),{sway:.12,root:1}),grassM=foliage(wTex('grass',1),{sway:.16,root:1,mat:{color:'#d9e2b0'}});
+ const fernM=foliage(wTex('fern',1),{sway:.12,root:1,mat:{color:'#93a67c'}}),grassM=foliage(wTex('grass',1),{sway:.16,root:1,mat:{color:'#a3ad80'}});
  // ---- trees, bushes, ferns and grass, in strips so far ones can be skipped ----
  const TG=[trunkGeo(13,.42,.9),trunkGeo(15,.55,1.4),trunkGeo(11,.34,1.8)],CG=[leafBall(34,3.6,2.5,3.1),leafBall(30,3,2.9,2.9)],BG=leafBall(9,.95,.7,1.25),FG=cardClump(4,1.7,1.25,-.5),GG=cardClump(3,1,.7);
  const Z=[];const strip=z=>{const i=Math.floor((112-z)/28);return Z[i]||(Z[i]={t:[[],[],[]],c:[[],[],[]],b:[],f:[],g:[],z:112-i*28-14})};
@@ -104,7 +107,7 @@ function buildForest(){const A=AREAS.forest;if(A.lv)return A.lv;const {G,sd,mout
   const s=strip(z),k=.85+rnd()*.55,v=Math.floor(rnd()*3),y=bank(x,z)-.15,ry=rnd()*6.28;s.t[v].push([x,y,z,k,0,ry]);const top=y+[12.2,14,10.2][v]*k;
   const m=rnd()<.24?1:0;s.c[m].push([x,top,z,k*(.95+rnd()*.35),rnd()*.3,rnd()*6.28]);s.c[rnd()<.2?1:0].push([x+(rnd()-.5)*3.4,top-2.6*k,z+(rnd()-.5)*3.4,k*.78,0,rnd()*6.28])}
  for(let i=0;i<1500;i++){const x=(rnd()-.5)*100,z=106-rnd()*222,d=sd(x,z);if(d<.7||d>7)continue;const y=bank(x,z);strip(z).b.push([x,y+.45,z,.8+rnd()*1.1,0,rnd()*6.28])}
- for(let i=0;i<3400;i++){const x=(rnd()-.5)*90,z=106-rnd()*222,d=sd(x,z);if(d<-1.6||d>5)continue;if(d<0&&rnd()<.55)continue;strip(z).f.push([x,bank(x,z)-.05,z,.6+rnd()*.7,0,rnd()*6.28])}
+ for(let i=0;i<3400;i++){const x=(rnd()-.5)*90,z=106-rnd()*222,d=sd(x,z);if(d<.2||d>5)continue;strip(z).f.push([x,bank(x,z)-.05,z,.6+rnd()*.7,0,rnd()*6.28])}
  for(let i=0;i<9000;i++){const x=(rnd()-.5)*90,z=106-rnd()*222,d=sd(x,z);if(d<-5||d>3)continue;if(rnd()<clamp(-d/5,0,1))continue;strip(z).g.push([x,bank(x,z)-.04,z,.55+rnd()*.7,0,rnd()*6.28])}
  for(const s of Z){if(!s)continue;const ch={z:s.z,m:[],grass:null};const put=(geo,mat,list,cast)=>{if(!list.length)return null;const im=instanced(A,geo,mat,list,cast);im.frustumCulled=false;ch.m.push(im);return im};
   s.t.forEach((l,i)=>{const im=put(TG[i],barkM,l,true);if(im)im.receiveShadow=true});put(CG[0],leafM[0],s.c[0],true);put(CG[1],leafM[1],s.c[1],true);put(BG,leafM[2],s.b,false);ch.fern=put(FG,fernM,s.f,false);ch.grass=put(GG,grassM,s.g,false);

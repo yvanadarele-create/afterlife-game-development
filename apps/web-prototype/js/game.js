@@ -676,7 +676,7 @@ function routeTo(area,pt,h){if(area===AREA.id)return[pt[0],h,pt[1]];
  if(AREAS[area]&&AREAS[area].kind==='in')return way(area);
  return way('gate')}
 function updateNav(mt){const a=$('trkArr'),d=$('trkDist');if(!a||!d)return;
- if(!mt){a.style.visibility='hidden';const q=curQ(),tg=q&&curObj(q).tg&&curObj(q).tg();d.textContent=tg&&tg[0]!=='@'?t('trk.away',{name:first(tg)}):'';return}
+ if(!mt){a.style.visibility='hidden';if(roadOn()){d.textContent='';return}const q=curQ(),tg=q&&curObj(q).tg&&curObj(q).tg();d.textContent=tg&&tg[0]!=='@'?t('trk.away',{name:first(tg)}):'';return}
  a.style.visibility='';const dx=mt[0]-ppos.x,dz=mt[2]-ppos.z,dist=Math.hypot(dx,dz);const rel=wrapA(Math.atan2(dx,dz)-yawS);a.style.transform=`rotate(${-rel}rad)`;
  d.textContent=dist<3?t('trk.here'):t('trk.dist',{m:Math.round(dist)})}
 // mini-map (north up)
