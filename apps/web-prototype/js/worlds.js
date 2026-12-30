@@ -161,10 +161,11 @@ function buildForest(){const A=AREAS.forest;if(A.lv)return A.lv;const {G,sd,mout
  seed=seed0;return lv}
 /* light and air of the forest: warm at the start, colder toward its heart, gold once it is won */
 const FOREST_AIR=[[90,'#8fae98','#ffe0ac',1.15],[30,'#6f9c94','#ffd9a6',1.05],[-25,'#5a7f8c','#e6d6c4',.95],[-60,'#46597c','#b9c4ee',.9],[-120,'#46597c','#b9c4ee',.9]];
-const wA=new THREE.Color(),wB=new THREE.Color();let wonK=0;
+const vFwd=new THREE.Vector3(),wA=new THREE.Color(),wB=new THREE.Color();let wonK=0;
 function forestAir(z,won,dt){let i=0;while(i<FOREST_AIR.length-2&&z<FOREST_AIR[i+1][0])i++;const a=FOREST_AIR[i],b=FOREST_AIR[i+1],k=clamp((a[0]-z)/(a[0]-b[0]),0,1);wonK=lerp(wonK,won?1:0,clamp(dt*.6,0,1));
  wA.set(a[1]).lerp(wB.set(b[1]),k).lerp(wB.set('#d8b878'),wonK*.7);scene.fog.color.copy(wA);scene.fog.near=5;scene.fog.far=62;skyU.hor.value.copy(wA);skyU.top.value.copy(wA).lerp(wB.set('#dcebe0'),.35);skyU.bot.value.copy(wA);
  sun.color.set(a[2]).lerp(wB.set(b[2]),k).lerp(wB.set('#ffd070'),wonK);sun.intensity=lerp(a[3],b[3],k)+wonK*.2;hemi.intensity=.72;sun.position.set(34,78,40);
  clouds.visible=clouds2.visible=stars.visible=moon.visible=false;auroraM.opacity=0;if(bloom)bloom.strength=.42;
  const lv=AREAS.forest.lv;if(!lv)return;lv.shaftM.uniforms.uK.value=lerp(1,.45,clamp((30-z)/90,0,1))+wonK;const q=qualNow==='low'?.35:qualNow==='medium'?.7:1;
- for(const c of lv.chunks){const on=Math.abs(c.z-camera.position.z)<78;for(const m of c.m)m.visible=on;for(const n of['fern','grass'])if(c[n])c[n].count=Math.floor(c[n].userData.n*q)}}
+ // strips of forest that are far away or behind the camera are skipped; only near ones cast shadows
+ camera.getWorldDirection(vFwd);const cp=camera.position;for(const c of lv.chunks){const dz=c.z-cp.z,ahead=Math.max(vFwd.x*(-62-cp.x),vFwd.x*(62-cp.x))+Math.max(vFwd.z*(dz-16),vFwd.z*(dz+16));const on=Math.abs(dz)<78&&ahead>-10,sh=Math.abs(dz)<(qualNow==='high'?48:30);for(const m of c.m){m.visible=on;if(m.userData.sh===undefined)m.userData.sh=m.castShadow;m.castShadow=m.userData.sh&&sh}for(const n of['fern','grass'])if(c[n])c[n].count=Math.floor(c[n].userData.n*q)}}
