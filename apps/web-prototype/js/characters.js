@@ -141,7 +141,7 @@ const HEAD=['Body','Eye_L','Eye_R','Brows','Lashes'];
 function wornBy(fr,L){// mesh names of an outfit, with the shirt that belongs under a jacket and what goes inside the shoes
  const gl=(GAR[L.outfit]||GAR.street)[fr].slice();
  for(const o of ['jacket','blazer'])if(gl.includes('outer_'+o)){for(let i=gl.length;i--;)if(gl[i].startsWith('top_'))gl.splice(i,1);gl.push('inner_'+o);if(o==='blazer')gl.push('tie_blazer')}
- gl.push(gl.includes('shoes_boots')?'sock_boots':'sock_sneakers');return gl}
+ if(gl.includes('shoes_boots'))gl.push('sock_boots');else if(!gl.some(g=>/^bottom_(pants|slacks|capri)/.test(g)))gl.push('sock_sneakers');return gl}
 function makeChar(L){if(!CHAR.ready)return makeCharLegacy(L);
  const fr=frameOf(L)==='Masculine'?'M':'F',tpl=CHAR.tpl[fr],info=CHAR.info[fr];
  const root=new THREE.Group(),model=THREE.SkeletonUtils.clone(tpl.scene);root.add(model);model.scale.setScalar(HEIGHT_K[L.height]||1);
@@ -162,6 +162,7 @@ function makeChar(L){if(!CHAR.ready)return makeCharLegacy(L);
   else if(key.startsWith('hair_'))m=hairMat(mn,L.hairColor,sway,!!at._sway,!!at._ao);
   else{const c=/^(top|inner)_/.test(key)?gc[0]:key.startsWith('bottom_')?gc[1]:/^(outer|tie)_/.test(key)?gc[2]:key==='sock_sneakers'?'#f4f2f6':/^(shoes|sock)_/.test(key)?gc[3]:gc[4]||gc[0];
    m=clothMat(mn,c,at._sway?sway:null);if(key.startsWith('tie_'))m.color.multiplyScalar(.45);if(glow&&/^(dress|outer)_/.test(key)){m.emissive=new THREE.Color(gc[2]);m.emissiveIntensity=.035}}
+  const back=mn==='Eye'?3:mn==='Skin'?2:key.startsWith('bottom_')?1:0;if(back){m.polygonOffset=true;m.polygonOffsetFactor=back*2;m.polygonOffsetUnits=back*60}/* skin (and the eyes in it) stays under cloth, waistbands under tops */
   m.name=mn;o.material=m;o.castShadow=!/^(Eye_|Brows|Lashes|inner_|tie_|sock_sneakers)/.test(key);o.receiveShadow=false;mats[mn]=m;(parts[key]=parts[key]||[]).push(o);
   o.geometry=bakeShape(o.geometry,o.morphTargetDictionary,keys,fr+o.geometry.id,mn==='Locks',mn==='Skin');const g=o.geometry;o.morphTargetDictionary=g.userData.dict;o.morphTargetInfluences=Object.keys(g.userData.dict).map(k=>keys[k]||0);
   if(o.morphTargetInfluences.length)meshes.push(o);else o.morphTargetInfluences=undefined;all.push({o,near:o.geometry,shadow:o.castShadow})});

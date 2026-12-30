@@ -18,7 +18,7 @@ const at=async(a,id,dx=0,dz=0)=>{await ev(([a,id,dx,dz])=>{const s=__g.SPOTS.fin
 const use=async(a,id)=>{await at(a,id);for(let k=0;k<4&&!(await vis('panel'));k++){await p.keyboard.press('KeyE');await W(700)}
  if(!(await vis('panel')))await shot('nouse_'+id);return vis('panel')};
 const close=async()=>{for(let k=0;k<4&&await vis('panel');k++){await p.keyboard.press('Escape');await W(250)}};
-const enterTo=async id=>{await ev(id=>__g.enterArea(id),id);await p.waitForFunction(id=>__g.AREA.id===id,id,{timeout:15000});await W(500)};
+const enterTo=async id=>{await ev(id=>__g.enterArea(id,id==='crown'?[0,12,0]:undefined),id);await p.waitForFunction(id=>__g.AREA.id===id,id,{timeout:15000});await W(500)};
 
 await p.goto('http://localhost:8765/index.html');await ev(()=>localStorage.clear());await p.reload();
 await p.waitForFunction(()=>window.__g&&__g.CHAR.ready,null,{timeout:90000});
