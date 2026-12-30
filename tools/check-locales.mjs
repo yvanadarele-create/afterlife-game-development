@@ -72,6 +72,14 @@ each(['crown', 'verdant', 'azure', 'ash', 'celestial', 'lagoon', 'prism'], k => 
 each(['crown', 'verdant', 'azure', 'ash', 'celestial', 'prism'], k => add('map.' + k));
 each(['verdant', 'azure', 'prism'], r => each([0, 1, 2, 3], i => add(`cit.${r}.${i}`)));
 add('toast.walkOn', 'toast.walkOff');
+// the Golden Road (js/road.js)
+each(['attack', 'dodge', 'burst'], k => add('act.' + k));
+each(['first', 'stones', 'key', 'key2', 'lamps', 'boss', 'door'], k => add('road.o.' + k));
+each(['drop', 'flame', 'moon'], k => add('road.r.' + k));
+each([0, 1, 2], i => add('road.clue.' + i, 'road.end.c.' + i, 'road.end.r.' + i));
+each(['forest', 'stone', 'future', 'alpine', 'canaan'], k => add('road.w.' + k, `road.w.${k}.d`));
+for (const m of code.matchAll(/'(road\.[psk]\.\w+)'/g)) used.add(m[1]);
+add('loc.road', 'loc.road.sub', 'loc.forest', 'road.hp', 'road.li', 'road.leave');
 const Q = { welcome: ['talk'], first: ['checkin', 'job', 'shift'], quarter: ['visit', 'deliver'], footing: ['save'], lumen: ['enroll'], bread: ['mira', 'resolve'], exam: ['lessons', 'pass'], weave: ['bond', 'ask'] };
 for (const q in Q) { add(`q.${q}.t`, `q.${q}.d`, `q.${q}.r`, 'guide.' + q); Q[q].forEach(o => add(`q.${q}.o.${o}`)); }
 // prefixes that are only completed at runtime are not keys themselves
