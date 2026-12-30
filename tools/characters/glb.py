@@ -1,4 +1,5 @@
 """A small GLB reader and writer: just what the character files need."""
+import gzip
 import json
 import struct
 
@@ -6,6 +7,11 @@ import numpy as np
 
 CT = {'<f4': 5126, '<u2': 5123, 'u1': 5121, 'i1': 5120, '<u4': 5125}
 TY = {1: 'SCALAR', 2: 'VEC2', 3: 'VEC3', 4: 'VEC4', 16: 'MAT4'}
+
+
+def tidy(a):
+    """Rounds to 1/32768 (0.03 mm): invisible, and the file compresses to about half."""
+    return np.round(np.asarray(a, 'f8') * 32768) / 32768
 
 
 class Reader:
@@ -41,6 +47,8 @@ class Writer:
         if arr.ndim == 1:
             arr = arr[:, None]
         n, c = arr.shape
+        if dt == '<f4':
+            arr = tidy(arr)
         d, stride = arr.astype(dt), 0
         raw = d
         if dt in ('u1', 'i1') and c in (1, 3):  # vertex data stays 4-byte aligned
@@ -55,7 +63,7 @@ class Writer:
 
     def sparse(self, arr, eps=5e-5):
         """A morph target: only the vertices that move are stored."""
-        arr = np.asarray(arr, '<f4')
+        arr = tidy(arr).astype('<f4')
         ix = np.flatnonzero(np.abs(arr).max(1) > eps)
         a = {'componentType': 5126, 'count': len(arr), 'type': 'VEC3', 'min': arr.min(0).tolist(), 'max': arr.max(0).tolist()}
         if len(ix):
@@ -73,3 +81,5 @@ class Writer:
         with open(path, 'wb') as fh:
             fh.write(struct.pack('<4sII', b'glTF', 2, 28 + len(js) + len(self.b)))
             fh.write(struct.pack('<I4s', len(js), b'JSON') + js + struct.pack('<I4s', len(self.b), b'BIN\0') + bytes(self.b))
+        with open(path, 'rb') as fh, open(path + '.gz', 'wb') as gz:  # what the game downloads
+            gz.write(gzip.compress(fh.read(), 9, mtime=0))

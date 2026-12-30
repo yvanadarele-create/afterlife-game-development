@@ -128,7 +128,7 @@ const damp=(a,b,k,dt)=>lerp(a,b,1-Math.exp(-k*dt));
 function animChar(ch,spd,dt,air){const u=ch.userData;if(!u.skinned)return animCharLegacy(ch,spd,dt);
  // people far away move at a lower rate; nobody sees the difference and slow computers do
  const far=camera.position.distanceTo(ch.position),nth=mode==='creator'||u.gest?1:far>45?4:far>20?2:1;u.dt+=dt;if(++u.skip<nth)return;u.skip=0;dt=u.dt;u.dt=0;if(dt<=0)return;
- if(mode!=='creator'){const low=LOOK.tier==='low',d0=low?8:14,fr=far>(u.far==='far'?d0-1:d0+1)?'far':low?'mid':'near',sh=far<24;if(fr!==u.far||sh!==u.sh){u.far=fr;u.sh=sh;for(const a of u.all){a.o.geometry=a[fr];a.o.castShadow=a.shadow&&sh}}}
+ if(mode!=='creator'){const low=LOOK.tier==='low',d0=low?8:14,fr=far>(u.far==='far'?d0-1:d0+1)?'far':low?'mid':'near',sh=far<24;if(fr!==u.far||sh!==u.sh){u.far=fr;u.sh=sh;for(const a of u.all){a.o.geometry=fr==='near'?a.near:lod(a.near,fr);a.o.castShadow=a.shadow&&sh}}}
  u.t+=dt;const W=u.w,A=u.act,fight=u.gest&&ONESHOT(u.gest),tg={};
  if(air&&!u.air&&A.Jump)A.Jump.time=0;u.air=!!air;
  if(fight)tg[u.gest]=1;else if(air&&A.Jump)tg.Jump=1;else if(u.gest==='Land'&&spd<3)tg.Land=1;

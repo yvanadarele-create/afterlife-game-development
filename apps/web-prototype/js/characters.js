@@ -10,7 +10,11 @@ const CHAR={ready:false,failed:false,tpl:{},info:{},phase:{}};
 function loadCharacters(){
  if(!THREE.GLTFLoader||!THREE.SkeletonUtils){CHAR.failed=true;return Promise.resolve()}
  const ld=new THREE.GLTFLoader();
- const one=(k,f)=>ld.loadAsync(f).then(g=>{g.scene.traverse(o=>{if(o.geometry){o.geometry.userData.shared=true;o.name=o.name.replace(/_\d+$/,"")}});CHAR.tpl[k]=g;CHAR.info[k]=measure(g)});
+ // the packed file is less than half the size; browsers that can't unpack it (before 2023) take the plain one
+ const raw=f=>fetch(f).then(r=>{if(!r.ok)throw new Error(f+' '+r.status);return r.arrayBuffer()});
+ const unpack=b=>{const h=new Uint8Array(b,0,2);return h[0]===31&&h[1]===139?new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():b};
+ const file=f=>typeof DecompressionStream==='undefined'?raw(f):raw(f+'.gz').then(unpack).catch(()=>raw(f));
+ const one=(k,f)=>file(f).then(b=>ld.parseAsync(b,'')).then(g=>{g.scene.traverse(o=>{if(o.geometry){o.geometry.userData.shared=true;o.name=o.name.replace(/_\d+$/,"")}});CHAR.tpl[k]=g;CHAR.info[k]=measure(g)});
  return Promise.all([one('F','chars/female.glb'),one('M','chars/male.glb'),fetch('chars/characters.json').then(r=>r.json()).then(j=>{CHAR.man=j})])
   .then(()=>{prepareMotion();['skin_f_l','skin_m_l','skin_f_d','skin_m_d'].forEach(n=>charTex(n));CHAR.ready=true})
   .catch(e=>{console.warn('Character models unavailable, using simple figures.',e);CHAR.failed=true})}
@@ -65,12 +69,14 @@ function skinMat(L,fr,aeth){const c=new THREE.Color(L.skin),deep=c.r*.3+c.g*.6+c
 const SWAY_V=['#include <common>\nattribute float _sway;uniform vec3 uSway;uniform float uT;',`#include <skinning_vertex>
  {float w=_sway;vec3 o=uSway*w;o.x+=sin(uT*1.7+position.y*9.)*.012*w;o.z+=cos(uT*1.3+position.x*11.)*.01*w;o.y+=dot(uSway.xz,uSway.xz)*w*1.2;transformed+=o;}`];
 /* Fabric: a soft fuzz lit from the side instead of a hard shine. */
-function clothMat(name,color,sway){const [tx,nm,ro]=CLOTH[name]||[null,0,.8],m=std({color,roughness:ro,side:THREE.DoubleSide});const lea=name==='Leather'||name==='Shaft'||name==='Sneaker';
- if(tx)m.map=charTex(tx);if(nm){m.normalMap=charTex(tx+'_n',1);m.normalScale.set(.9,-.9)}if(/^Dress/.test(name))m.alphaTest=.5;
+const PLAIN=(r,g,b)=>{const k=r+'';if(PLAIN[k])return PLAIN[k];const t=new THREE.DataTexture(new Uint8Array([r,g,b,255]),1,1);t.needsUpdate=true;return PLAIN[k]=t};
+function clothMat(name,color,sway){const [tx,nm,ro]=CLOTH[name]||[null,0,.8],m=std({color,roughness:ro,side:THREE.DoubleSide});const lea=name==='Leather'||name==='Shaft'||name==='Sneaker'?0:.5;
+ m.map=tx?charTex(tx):PLAIN(255,255,255);m.normalMap=nm?charTex(tx+'_n',1):PLAIN(128,128,255);m.normalScale.set(.9,-.9);// every cloth has both pictures, so they all share one shader
+ if(/^Dress/.test(name))m.alphaTest=.5;
  m.onBeforeCompile=s=>{if(sway){s.uniforms.uSway=sway;s.uniforms.uT=LOOK.time;s.vertexShader=s.vertexShader.replace('#include <common>',SWAY_V[0]).replace('#include <skinning_vertex>',SWAY_V[1])}
-  if(!lea)s.fragmentShader=s.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
-   {float g=pow(1.-clamp(dot(geometry.normal,geometry.viewDir),0.,1.),2.5);reflectedLight.indirectDiffuse+=irradiance*RECIPROCAL_PI*g*.5*(diffuseColor.rgb+.03);}`)};
- m.customProgramCacheKey=()=>'cloth'+(sway?1:0)+(lea?1:0);return m}
+  s.uniforms.uFuzz={value:lea};s.fragmentShader='uniform float uFuzz;\n'+s.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+   {float g=pow(1.-clamp(dot(geometry.normal,geometry.viewDir),0.,1.),2.5);reflectedLight.indirectDiffuse+=irradiance*RECIPROCAL_PI*g*uFuzz*(diffuseColor.rgb+.03);}`)};
+ m.customProgramCacheKey=()=>'cloth'+(sway?1:0);return m}
 /* Hair: strands shine across their length (two shifted bands, one white, one in the hair's colour). */
 function hairMat(name,color,sway,hasSway,hasAo){const m=std({color,map:charTex(name.toLowerCase()),roughness:.62,side:THREE.DoubleSide,alphaTest:.5});m.alphaToCoverage=true;
  m.onBeforeCompile=s=>{s.uniforms.uSway=sway;s.uniforms.uT=LOOK.time;let v=s.vertexShader;
@@ -111,21 +117,26 @@ function coveredBody(fr,base,worn){// skin hidden under garments is left out, to
    Each baked geometry also gets `userData.far` and `userData.mid`: the same vertices with
    coarser triangle lists, for people in the distance and for the Low quality setting. */
 const LIVE_KEYS=['Blink','Smile','MouthOpen','BrowUp','BrowDown'],BAKED={};
-function bakeShape(base,dict,keys,id,cards){const used=Object.keys(dict||{}).filter(k=>keys[k]&&!LIVE_KEYS.includes(k)),key=id+'|'+used.map(k=>k+keys[k]).join();if(BAKED[key])return BAKED[key];
+function bakeShape(base,dict,keys,id,cards,skin){const used=Object.keys(dict||{}).filter(k=>keys[k]&&!LIVE_KEYS.includes(k)),key=id+'|'+used.map(k=>k+keys[k]).join();if(BAKED[key])return BAKED[key];
  const g=new THREE.BufferGeometry();for(const n in base.attributes)g.setAttribute(n,base.attributes[n]);g.setIndex(base.index);const M=base.morphAttributes.position,dc={};
  if(M){const p=base.attributes.position,A=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){A[i*3]=p.getX(i);A[i*3+1]=p.getY(i);A[i*3+2]=p.getZ(i)}
   for(const k of used){const m=M[dict[k]],w=keys[k];for(let i=0;i<p.count;i++){A[i*3]+=m.getX(i)*w;A[i*3+1]+=m.getY(i)*w;A[i*3+2]+=m.getZ(i)*w}}g.setAttribute('position',new THREE.BufferAttribute(A,3));
   const live=LIVE_KEYS.filter(k=>dict[k]!==undefined);if(live.length){g.morphAttributes={position:live.map(k=>M[dict[k]])};g.morphTargetsRelative=true;live.forEach((k,i)=>dc[k]=i)}}
- g.boundingSphere=base.boundingSphere||(base.computeBoundingSphere(),base.boundingSphere);g.userData={shared:true,dict:dc};g.userData.far=farGeo(g,cards,.034);g.userData.mid=cards?g:farGeo(g,cards,.013);return BAKED[key]=g}
-function farGeo(g,cards,size){// vertices that share a small cube become one; painted hair locks are thinned out instead
- const f=new THREE.BufferGeometry();for(const n in g.attributes)f.setAttribute(n,g.attributes[n]);f.morphAttributes=g.morphAttributes;f.morphTargetsRelative=g.morphTargetsRelative;f.boundingSphere=g.boundingSphere;f.userData=g.userData;
- const src=g.index.array,p=g.attributes.position,out=[];
- if(cards){for(let i=0;i<src.length;i+=6){if((src[i]>>4)%5<2||src[i]>p.count-280)for(let k=0;k<6&&i+k<src.length;k++)out.push(src[i+k])}}
- else{const E={},keep=new Uint8Array(p.count);if(size<.02){// hems, sleeves and seams stay exactly as they are
-   const e=(a,b)=>{const k=a<b?a*1e5+b:b*1e5+a;E[k]=(E[k]||0)+1};for(let i=0;i<src.length;i+=3){e(src[i],src[i+1]);e(src[i+1],src[i+2]);e(src[i+2],src[i])}for(const k in E)if(E[k]===1){keep[Math.floor(k/1e5)]=1;keep[k%1e5]=1}}
-  const uv=g.attributes.uv,cell={},rep=new Int32Array(p.count),q=v=>Math.round(v/size);for(let i=0;i<p.count;i++){if(keep[i]){rep[i]=i;continue}const k=q(p.getX(i))+'_'+q(p.getY(i))+'_'+q(p.getZ(i))+(uv&&size<.02?'_'+Math.round(uv.getX(i)*12)+'_'+Math.round(uv.getY(i)*12):'');rep[i]=cell[k]===undefined?cell[k]=i:cell[k]}
-  const seen=new Set();for(let i=0;i<src.length;i+=3){const a=rep[src[i]],b=rep[src[i+1]],c=rep[src[i+2]];if(a===b||b===c||a===c)continue;const k=a<b&&a<c?a+'_'+b+'_'+c:b<c?b+'_'+c+'_'+a:c+'_'+a+'_'+b;if(seen.has(k))continue;seen.add(k);out.push(a,b,c)}}
- f.setIndex(out);return f}
+ g.boundingSphere=base.boundingSphere||(base.computeBoundingSphere(),base.boundingSphere);g.userData={shared:true,dict:dc,base,cards,skin};return BAKED[key]=g}
+/* The coarser versions are made the first time somebody needs one. The triangle list depends only on the original mesh, so everyone shares it. */
+const COARSE=new WeakMap();
+function lod(g,which){const u=g.userData;if(!u.base||(which==='mid'&&!u.skin))return g;if(u[which])return u[which];
+ let c=COARSE.get(u.base);if(!c)COARSE.set(u.base,c={});const f=new THREE.BufferGeometry();for(const n in g.attributes)f.setAttribute(n,g.attributes[n]);
+ f.morphAttributes=g.morphAttributes;f.morphTargetsRelative=g.morphTargetsRelative;f.boundingSphere=g.boundingSphere;f.userData=u;f.setIndex(c[which]||(c[which]=coarse(u.base,u.cards,which==='mid'?.013:.034)));return u[which]=f}
+function coarse(g,cards,size){// vertices that share a small cube become one; painted hair locks are thinned out instead
+ const src=g.index.array,n=g.attributes.position.count,out=[];
+ if(cards){for(let i=0;i<src.length;i+=6){if((src[i]>>4)%5<2||src[i]>n-280)for(let k=0;k<6&&i+k<src.length;k++)out.push(src[i+k])}}
+ else{const fine=size<.02,keep=new Uint8Array(n);if(fine){// hems and seams stay exactly as they are
+   const E=new Map(),e=(a,b)=>{const k=a<b?a*65536+b:b*65536+a;E.set(k,(E.get(k)||0)+1)};for(let i=0;i<src.length;i+=3){e(src[i],src[i+1]);e(src[i+1],src[i+2]);e(src[i+2],src[i])}E.forEach((c,k)=>{if(c===1){keep[Math.floor(k/65536)]=1;keep[k%65536]=1}})}
+  const p=g.attributes.position,uv=g.attributes.uv,cell=new Map(),rep=new Int32Array(n),q=v=>Math.round(v/size)+200;
+  for(let i=0;i<n;i++){if(keep[i]){rep[i]=i;continue}let k=(q(p.getX(i))*400+q(p.getY(i)))*400+q(p.getZ(i));if(fine&&uv)k=(k*13+Math.round(uv.getX(i)*12))*13+Math.round(uv.getY(i)*12);const h=cell.get(k);if(h===undefined){cell.set(k,i);rep[i]=i}else rep[i]=h}
+  const seen=new Set();for(let i=0;i<src.length;i+=3){const a=rep[src[i]],b=rep[src[i+1]],c=rep[src[i+2]];if(a===b||b===c||a===c)continue;const k=a<b&&a<c?(a*65536+b)*32768+c:b<c?(b*65536+c)*32768+a:(c*65536+a)*32768+b;if(seen.has(k))continue;seen.add(k);out.push(a,b,c)}}
+ return out}
 const HEAD=['Body','Eye_L','Eye_R','Brows','Lashes'];
 function wornBy(fr,L){// mesh names of an outfit, with the shirt that belongs under a jacket and what goes inside the shoes
  const gl=(GAR[L.outfit]||GAR.street)[fr].slice();
@@ -147,13 +158,13 @@ function makeChar(L){if(!CHAR.ready)return makeCharLegacy(L);
   const mn=o.material.name,at=o.geometry.attributes;let m;
   if(mn==='Skin'){m=skinMat(L,fr,aeth);o.geometry=coveredBody(fr,o.geometry,gl)}
   else if(mn==='Eye')m=eyeMat(L);
-  else if(mn==='Brows'||mn==='Lashes'){m=std({map:charTex(mn.toLowerCase()+'_'+fr.toLowerCase()),roughness:.9,side:THREE.DoubleSide,transparent:true,depthWrite:false,alphaTest:.05});m.color.set(mn==='Lashes'?'#120c10':L.hairColor);if(mn==='Brows')m.color.multiplyScalar(.42)}
+  else if(mn==='Brows'||mn==='Lashes'){m=std({map:charTex(mn.toLowerCase()+'_'+fr.toLowerCase()),roughness:.9,side:THREE.DoubleSide,blending:THREE.CustomBlending,depthWrite:false,alphaTest:.05});o.renderOrder=1;/* not "transparent": three.js would draw it twice and rebuild it every frame */m.color.set(mn==='Lashes'?'#120c10':L.hairColor);if(mn==='Brows')m.color.multiplyScalar(.42)}
   else if(key.startsWith('hair_'))m=hairMat(mn,L.hairColor,sway,!!at._sway,!!at._ao);
   else{const c=/^(top|inner)_/.test(key)?gc[0]:key.startsWith('bottom_')?gc[1]:/^(outer|tie)_/.test(key)?gc[2]:key==='sock_sneakers'?'#f4f2f6':/^(shoes|sock)_/.test(key)?gc[3]:gc[4]||gc[0];
    m=clothMat(mn,c,at._sway?sway:null);if(key.startsWith('tie_'))m.color.multiplyScalar(.45);if(glow&&/^(dress|outer)_/.test(key)){m.emissive=new THREE.Color(gc[2]);m.emissiveIntensity=.035}}
   o.material=m;o.castShadow=!/^(Eye_|Brows|Lashes|inner_|tie_|sock_sneakers)/.test(key);o.receiveShadow=false;mats[mn]=m;(parts[key]=parts[key]||[]).push(o);
-  o.geometry=bakeShape(o.geometry,o.morphTargetDictionary,keys,fr+o.geometry.id,mn==='Locks');const g=o.geometry;o.morphTargetDictionary=g.userData.dict;o.morphTargetInfluences=Object.keys(g.userData.dict).map(k=>keys[k]||0);
-  if(o.morphTargetInfluences.length)meshes.push(o);else o.morphTargetInfluences=undefined;all.push({o,near:g,mid:mn==='Skin'?g.userData.mid:g,far:g.userData.far,shadow:o.castShadow})});
+  o.geometry=bakeShape(o.geometry,o.morphTargetDictionary,keys,fr+o.geometry.id,mn==='Locks',mn==='Skin');const g=o.geometry;o.morphTargetDictionary=g.userData.dict;o.morphTargetInfluences=Object.keys(g.userData.dict).map(k=>keys[k]||0);
+  if(o.morphTargetInfluences.length)meshes.push(o);else o.morphTargetInfluences=undefined;all.push({o,near:o.geometry,shadow:o.castShadow})});
  drop.forEach(o=>o.parent.remove(o));
  // accessories ride on the head bone
  const head=model.getObjectByName('head');model.updateMatrixWorld(true);const k=model.scale.x;
