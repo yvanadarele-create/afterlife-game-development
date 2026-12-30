@@ -22,6 +22,7 @@
 10. [Areas, regions and interiors](docs/09-areas-regions-interiors.md)
 11. [Backend: cloud saves, feedback, health](docs/10-backend.md)
 12. [Purpose, economy, variety and the HUD](docs/11-purpose-economy-hud.md)
+13. [The Golden Road: worlds, clues and fights](docs/12-golden-road.md)
 
 ## Layout
 
