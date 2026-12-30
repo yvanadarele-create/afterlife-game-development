@@ -146,7 +146,7 @@ function tickTrail(dt){const b=player.userData.blade,h=trail.userData.h,n=clamp(
 /* ================= OPPONENTS ================= */
 /* the Hollow: people who got what they wanted and stopped. Dark bodies with embers under the skin */
 GAR.hollow={F:['top_long','outer_jacket','bottom_pants','shoes_sneakers'],M:['top_long','outer_jacket','bottom_pants','shoes_sneakers'],c:['#6a5a5a','#3a3034','#4a3438','#2a2020']};
-function hollowSkin(ch,col,boss){ch.traverse(o=>{if(!o.isMesh||!o.visible)return;const nm=o.material.name||'',eye=/Iris|Sclera/.test(nm);if(/Lash|Brow/.test(nm)){o.visible=false;return}
+function hollowSkin(ch,col,boss){ch.traverse(o=>{if(!o.isMesh||!o.visible)return;const nm=o.material.name||'',eye=/Iris|Sclera|^Eye/.test(nm);if(/Lash|Brow/.test(nm)){o.visible=false;return}
   const c=o.material.color?o.material.color.clone():new THREE.Color('#444');const m=new THREE.MeshStandardMaterial({color:eye?'#000':c.lerp(new THREE.Color('#0d0c12'),nm==='Skin'?.93:.86),roughness:nm==='Skin'?.6:.9,metalness:0,side:o.material.side,map:eye?null:o.material.map||null,normalMap:eye?null:o.material.normalMap||null,alphaMap:o.material.alphaMap||null,alphaTest:o.material.alphaTest||0});m.name=nm;
   if(eye){m.emissive=new THREE.Color(col);m.emissiveIntensity=2.4}
   const U=ch.userData.hu||(ch.userData.hu={d:{value:0},f:{value:0},c:{value:new THREE.Color(col)}});o.material=hollowMat(m,nm,U)})}
