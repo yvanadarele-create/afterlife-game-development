@@ -162,7 +162,7 @@ function makeChar(L){if(!CHAR.ready)return makeCharLegacy(L);
   else if(key.startsWith('hair_'))m=hairMat(mn,L.hairColor,sway,!!at._sway,!!at._ao);
   else{const c=/^(top|inner)_/.test(key)?gc[0]:key.startsWith('bottom_')?gc[1]:/^(outer|tie)_/.test(key)?gc[2]:key==='sock_sneakers'?'#f4f2f6':/^(shoes|sock)_/.test(key)?gc[3]:gc[4]||gc[0];
    m=clothMat(mn,c,at._sway?sway:null);if(key.startsWith('tie_'))m.color.multiplyScalar(.45);if(glow&&/^(dress|outer)_/.test(key)){m.emissive=new THREE.Color(gc[2]);m.emissiveIntensity=.035}}
-  o.material=m;o.castShadow=!/^(Eye_|Brows|Lashes|inner_|tie_|sock_sneakers)/.test(key);o.receiveShadow=false;mats[mn]=m;(parts[key]=parts[key]||[]).push(o);
+  m.name=mn;o.material=m;o.castShadow=!/^(Eye_|Brows|Lashes|inner_|tie_|sock_sneakers)/.test(key);o.receiveShadow=false;mats[mn]=m;(parts[key]=parts[key]||[]).push(o);
   o.geometry=bakeShape(o.geometry,o.morphTargetDictionary,keys,fr+o.geometry.id,mn==='Locks',mn==='Skin');const g=o.geometry;o.morphTargetDictionary=g.userData.dict;o.morphTargetInfluences=Object.keys(g.userData.dict).map(k=>keys[k]||0);
   if(o.morphTargetInfluences.length)meshes.push(o);else o.morphTargetInfluences=undefined;all.push({o,near:o.geometry,shadow:o.castShadow})});
  drop.forEach(o=>o.parent.remove(o));

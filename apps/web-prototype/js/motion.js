@@ -125,6 +125,7 @@ function gesture(ch,name){const u=ch.userData;if(!u.skinned)return;if(!name){u.g
 const _e=new THREE.Euler(),_q=new THREE.Quaternion(),_v=new THREE.Vector3(),_o=new THREE.Vector3();
 function bend(u,n,x,y,z){const L=u.live[n];if(!L)return;_q.setFromEuler(_e.set(x,y,z,'YXZ'));L.b.quaternion.premultiply(L.q).premultiply(_q).premultiply(L.i)}
 const damp=(a,b,k,dt)=>lerp(a,b,1-Math.exp(-k*dt));
+const show=(p,on)=>{if(p)on?p[0].layers.enable(0):p[0].layers.disable(0)};// not `visible`: a level may hide these for its own reasons
 function animChar(ch,spd,dt,air){const u=ch.userData;if(!u.skinned)return animCharLegacy(ch,spd,dt);
  // people far away move at a lower rate; nobody sees the difference and slow computers do
  const far=camera.position.distanceTo(ch.position),nth=mode==='creator'||u.gest?1:far>45?4:far>20?2:1;u.dt+=dt;if(++u.skip<nth)return;u.skip=0;dt=u.dt;u.dt=0;if(dt<=0)return;
@@ -173,7 +174,7 @@ function animChar(ch,spd,dt,air){const u=ch.userData;if(!u.skinned)return animCh
  const F={Blink:Math.max(bl,strain*.12),Smile:u.talk?.38:u.guard||fight?0:u.keys.Smile,MouthOpen:tk*.55+(fight?.25:0),BrowUp:u.talk?clamp(Math.sin(u.t*1.9),0,1)*.5:0,BrowDown:strain};
  if(near)for(const m of u.meshes){const d=m.morphTargetDictionary,f=m.morphTargetInfluences;for(const n in F)if(d[n]!==undefined)f[d[n]]=n==='Blink'?F[n]:damp(f[d[n]],F[n],n==='MouthOpen'?22:7,dt)}
  // tiny parts are not drawn from far away
- const tiny=far<14||mode==='creator';for(const n of ['Lashes','Brows'])if(u.parts[n])u.parts[n][0].visible=tiny;const eye=far<32||mode==='creator';for(const n of ['Eye_L','Eye_R'])if(u.parts[n])u.parts[n][0].visible=eye;
+ const tiny=far<14||mode==='creator';for(const n of ['Lashes','Brows'])show(u.parts[n],tiny);const eye=far<32||mode==='creator';for(const n of ['Eye_L','Eye_R'])show(u.parts[n],eye);
  u.blob.visible=LOOK.tier==='low'&&far<40&&mode!=='creator'}
 const _i=new THREE.Quaternion();
 function amplify(u,n,k){const L=u.live[n];if(!L)return;// widen a swing around the leg's straight-down pose
