@@ -1,6 +1,6 @@
 # 07 — Characters, materials, light and movement
 
-Status date: 30 December. The first version of this system (Blender build, simple shells for hair and clothes)
+Status date: 31 December. The first version of this system (Blender build, simple shells for hair and clothes)
 is described in the git history of this file. This page says how it works now.
 
 ## 1. The pieces
@@ -8,6 +8,7 @@ is described in the git history of this file. This page says how it works now.
 | File | What it does |
 |---|---|
 | `js/look.js` | Quality tiers, film colour curve, reflections, gold, marble, leaves, bark, ground and wall shading |
+| `js/fx.js` | Instanced building parts, joined still pieces, ground relief, brushed gold, Voronoi shards, light shafts, sun rays and motion blur (see section 6) |
 | `js/characters.js` | Loads the bodies and pictures, and dresses a person: `makeChar(look)` |
 | `js/motion.js` | How people move: walking, looking, breathing, hair, faces and fight moves |
 | `chars/female.glb`, `male.glb` | One body, all hairstyles and garments, face shapes and clips. The game downloads the `.gz` copy and uses the plain file only in browsers that can't unpack it |
@@ -44,15 +45,36 @@ Those clips came from `tools/blender/` (Mixamo retargeting).
 
 `tools/e2e/look.cjs` takes pictures of the creator, the city, the regions and the interiors, and reports errors and draw counts.
 
-## 6. What is still missing
+## 6. Effects, and where each one runs
+
+| Effect | Where in the code | Low | Medium | High |
+|---|---|---|---|---|
+| Greebling and GPU instancing | `Kit`, `greeble`, `facade` | near buildings | yes | yes |
+| Relief (displacement) in floors | `relief` | no | one parallax step | 8-step march |
+| Displaced rock | `crag` | yes | yes | yes |
+| Brushed gold (anisotropic) | `brushed` | plain | yes | yes |
+| Sky and haze scattering | `HAZE`, sky shader in `world.js` | yes | yes | yes |
+| HDRI light and clouds | `photoFor`, `assets/light/` | clouds only | yes | yes |
+| Light through skin and leaves | `characters.js`, `thinLeaf` | yes | yes | yes |
+| Light shafts | `shaft` | indoors and forest | yes | yes |
+| Sun rays, HDR bloom, motion blur per person | `RaysPass`, `BlurPass` | no | no | yes |
+| Voronoi shards | `fracture`, `shatter` | yes | yes | yes |
+
+- Still pieces that share a look are joined with `batch(root, keep)`. Put anything that moves or changes in `keep`.
+- `lowSwap` gives plain matt surfaces a simpler light sum on Low. `LOOK.extra` lists pieces that Low leaves out.
+- Medium and High redraw shadows every second frame (`shadowTick`).
+- `tools/textures/light_maps.py` turns HDRI photos into the small pictures in `assets/light/`. The brightness is stored as (value / 24)^(1/4).
+
+## 7. What is still missing
 
 - The figures are detailed game characters, not scans. Hair is made of flat painted locks, so some edges show up close.
 - There is no cloth simulation. Skirts and hair follow with a spring.
 - Dancing, eating, sleeping and climbing have no clips yet. Creatures need new models.
 
-## 7. Licensing
+## 8. Licensing
 
 - MakeHuman bodies, targets, skeleton, clothes, hair and skins: CC0.
 - MakeHuman BVH animations are AGPL and are **not** used.
 - Walk, Run and Talk are Mixamo motion capture (free to use in games; the raw files are not redistributed). Idle, Wave, Jump, Land and the fight moves are made in this repo.
+- Light and cloud photos in `assets/light/`: Poly Haven HDRIs, CC0, taken from the npm package `@pmndrs/assets@1.7.0`.
 - Key art in `docs/art/` and `apps/web-prototype/assets/` was supplied by the project owner.
