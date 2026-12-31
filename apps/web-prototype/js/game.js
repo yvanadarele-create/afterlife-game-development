@@ -114,7 +114,7 @@ function checkMain(){if(!S)return;let moved=false;
  if(moved){if(S.qi>=2&&S.stage<1)setTimeout(()=>stageUp(1),4800);if(S.qi>=QUESTS.length&&S.stage<2)setTimeout(()=>stageUp(2),4800);save();updateTracker(true)}
  checkAmbition()}
 const STAGEP=[0,1,2];
-function stageUp(n){if(S.stage>=n)return;S.stage=n;memo('memo.chapter',{stage:n});save();
+function stageUp(n){if(S.stage>=n)return;S.stage=n;LOOK.pulse=1;/* the great crystal bursts open */memo('memo.chapter',{stage:n});save();
  $('chN').textContent=t('chap.n',{n:['I','II','III','IV','V','VI','VII'][n]});$('chT').textContent=stageName(n);$('chP').textContent=t('chap.p.'+n);
  const c=$('chap');c.classList.remove('hide');c.style.opacity=0;requestAnimationFrame(()=>c.style.opacity=1);chime('quest');
  setTimeout(()=>{c.style.opacity=0;setTimeout(()=>c.classList.add('hide'),1000)},4200);
@@ -860,11 +860,16 @@ addEventListener('afterlife-layout',()=>{hintKey='';nearKey='';if(S)updateHUD()}
 
 /* ================= LOOP ================= */
 const clock=new THREE.Clock();let T=0,hudT=0,lastSec=0;
+// who gets motion blur on High: the player, what is in their hands, and people close to the camera
+LOOK.movers=()=>{const L=[];if(!player||mode!=='play')return L;L.push(player,player.userData.blade);const near=c=>c.visible&&c.position.distanceToSquared(camera.position)<150;for(const e of rd.en)if(near(e.ch))L.push(e.ch,e.ch.userData.blade);for(const c of CIT)if(near(c.ch))L.push(c.ch);return L};
+/* Shadows are drawn on every second picture on Medium. They are soft and people move only a little in 1/60 s, so it
+   does not show, and it saves about a sixth of the work. */
+let shTick=0;function shadowTick(){const half=qualNow!=='low';renderer.shadowMap.autoUpdate=!half;if(half&&(shTick^=1))renderer.shadowMap.needsUpdate=true}
 glow=SET.glow&&!!composer;applyQuality(SET.quality==='auto'?qualStart():SET.quality);
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();if(composer)composer.setSize(w,h);
  const cw=w>700?w-400:w,ch=w>700?h:h*.42;ccam.aspect=cw/ch;ccam.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
-function loop(){requestAnimationFrame(loop);const raw=clock.getDelta(),dt=Math.min(raw,.1)*roadTime(raw);/* up to 10 fps still runs at real speed: no slow motion on slower computers */T+=dt;LOOK.time.value=T;pollGamepad(dt);if(mode==='play'&&!document.hidden)qualTick(raw);
+function loop(){requestAnimationFrame(loop);const raw=clock.getDelta(),dt=Math.min(raw,.1)*roadTime(raw);/* up to 10 fps still runs at real speed: no slow motion on slower computers */T+=dt;LOOK.time.value=T;LOOK.dt=raw;pollGamepad(dt);if(mode==='play'&&!document.hidden)qualTick(raw);
  if(mode==='creator'){const w=innerWidth,h=innerHeight;const wide=w>700;
   if(cChar){cChar.rotation.y=cRot+Math.sin(T*.4)*.25;animChar(cChar,0,dt)}
   cZoomS=lerp(cZoomS,cZoom,clamp(dt*8,0,1));const eyeY=CHAR.ready?CHAR.info[frameOf(CL)==='Masculine'?'M':'F'].eye.y*(HEIGHT_K[CL.height]||1):1.6,fy=lerp(.92,eyeY-.06,cZoomS),fd=lerp(4.3,1.15,cZoomS);cscene.environment=LOOK.tier==='low'?null:envMap(renderer,'room');ccam.position.set(0,fy+.2*(1-cZoomS)+.02*cZoomS,fd);ccam.lookAt(0,fy-.02,0);
@@ -875,7 +880,7 @@ function loop(){requestAnimationFrame(loop);const raw=clock.getDelta(),dt=Math.m
  if(S&&!paused){const n=Math.ceil(dt/.034);for(let i=0;i<n;i++)updatePlayer(dt/n);if(roadOn())roadTick(dt);else tickTime(dt)}else if(player&&S){(roadOn()?roadAnim:animChar)(player,0,dt)}
  if(S&&(mode==='play'||mode==='intro')&&!pauseOpen)updateNPCs(dt);
  // world animation
- crystal.rotation.y+=dt*.5;crystal.position.y=5+Math.sin(T*.9)*.25;shards.forEach((s,i)=>{const a=T*.7+i*Math.PI/2;s.position.set(Math.cos(a)*2.3,4.6+Math.sin(T*1.3+i)*.5,Math.sin(a)*2.3);s.rotation.y+=dt*2});
+ crystal.rotation.y+=dt*.5;{const k=Math.max(0,Math.sin(T*.45));LOOK.pulse=Math.max(0,(LOOK.pulse||0)-dt*.45);crystalU.b.value.x=.03+k*k*k*.55+LOOK.pulse*LOOK.pulse*2.2}crystal.position.y=5+Math.sin(T*.9)*.25;shards.forEach((s,i)=>{const a=T*.7+i*Math.PI/2;s.position.set(Math.cos(a)*2.3,4.6+Math.sin(T*1.3+i)*.5,Math.sin(a)*2.3);s.rotation.y+=dt*2});
  for(let i=0;i<PN;i++){pPos[i*3+1]+=pVel[i]*dt;if(pPos[i*3+1]>11){pPos[i*3+1]=1;const a=Math.random()*6.28,r=Math.random()*2;pPos[i*3]=Math.cos(a)*r;pPos[i*3+2]=Math.sin(a)*r}}pg.attributes.position.needsUpdate=true;
  ISL.forEach(o=>o.g.position.y=o.y+Math.sin(T*.4+o.p)*1.2);
  PODS.forEach(o=>{o.a+=o.sp*dt;o.g.position.set(Math.cos(o.a)*o.r,o.y+Math.sin(T+o.r)*.6,Math.sin(o.a)*o.r);o.g.rotation.y=-o.a+(o.sp>0?0:Math.PI)});
@@ -892,6 +897,7 @@ function loop(){requestAnimationFrame(loop);const raw=clock.getDelta(),dt=Math.m
  if(S&&mode==='play'){updateNav(mt);mmT+=dt;if(mmT>.06){mmT=0;drawMinimap(mt)}}
  hudT+=dt;if(S&&mode==='play'&&hudT>.25){hudT=0;courierTick();updateHUD();findNear();drawHint();if(Math.floor(T)!==lastSec){lastSec=Math.floor(T);if(!paused)checkMain();S.pos=[ppos.x,ppos.z];if(lastSec%20===0&&!paused)save()}}
  if(S&&mode==='play')roadOn()?roadMusic():musicTick();
+ hazeTick(camera);tickShatter(dt);shadowTick();
  if(glow&&composer&&qualBloom())renderHigh(renderer,composer);else renderer.render(scene,camera)}
 
 /* ================= BOOT ================= */

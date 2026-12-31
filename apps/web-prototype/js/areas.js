@@ -113,7 +113,7 @@ function plant(A,x,z,s=1){add(A,mesh(new THREE.CylinderGeometry(.35*s,.28*s,.6*s
  // clothing racks with garments
  for(const [x,z] of [[-7.5,-5],[-7.5,1],[7.5,-5],[7.5,1]]){add(A,mesh(new THREE.CylinderGeometry(.04,.04,3.4,6),GOLD,false).rotateX(Math.PI/2),x,2,z);
   for(const s of[-1,1])add(A,mesh(new THREE.CylinderGeometry(.04,.04,2,6),GOLD,false),x,1,z+1.7*s);
-  for(let k=0;k<8;k++)add(A,mesh(new THREE.BoxGeometry(.08,1.1,.7),SM(pick(['#9b5de5','#ff9ad5','#3ec6e0','#e8c46a','#1b1420','#fff','#e76f51'])),true),x,1.35,z-1.4+k*.4);aBox(A,x-.4,x+.4,z-1.8,z+1.8,2.2)}
+  for(let k=0;k<8;k++)add(A,mesh(new THREE.BoxGeometry(.5,1.1,.12),SM(pick(['#9b5de5','#ff9ad5','#3ec6e0','#e8c46a','#1b1420','#fff','#e76f51'])),true),x,1.35,z-1.4+k*.4);aBox(A,x-.4,x+.4,z-1.8,z+1.8,2.2)}
  // mirrors
  for(const x of[-9.95,9.95]){const m=add(A,mesh(new THREE.PlaneGeometry(2.4,3.6),new THREE.MeshStandardMaterial({color:'#dfe8ff',metalness:.9,roughness:.05,emissive:'#6a7cff',emissiveIntensity:.15}),false),x,2,5);m.rotation.y=x<0?Math.PI/2:-Math.PI/2}
  // counter
@@ -152,7 +152,8 @@ function island(A,R,top,side,under,tex){A.kind='out';A.R=R;A.mapR=R+4;
  A.clamp=p=>{const r=Math.hypot(p.x,p.z);if(r>R-2){p.x*=(R-2)/r;p.z*=(R-2)/r}};
  add(A,mesh(new THREE.CylinderGeometry(R,R*.9,4,72),SM(side,{roughness:.8}),false,true),0,-2.01,0);
  const tp=add(A,mesh(new THREE.CircleGeometry(R,72),new THREE.MeshLambertMaterial({color:tex?'#e6e6e6':top,map:tex}),false,true),0,0,0);tp.rotation.x=-Math.PI/2;
- const u=add(A,mesh(new THREE.ConeGeometry(R*.9,R*.7,40,1,true),SM(under,{side:THREE.DoubleSide,roughness:.9}),false),0,-4-R*.35,0);u.rotation.x=Math.PI;
+ if(tex&&tex.userData.height){const s=tex.userData.kind==='sand',n=tex.repeat.x;reliefFloor(tp,reliefTex(tex.userData.height,s?5:3.2,n,n),n/(2*R),s?.07:.1)}
+ const u=add(A,mesh(crag(new THREE.ConeGeometry(R*.9,R*.7,90,20,true),6,R),SM(under,{side:THREE.DoubleSide,roughness:.9}),false),0,-4-R*.35,0);u.rotation.x=Math.PI;
  const rail=add(A,mesh(new THREE.TorusGeometry(R-.5,.06,6,140),GOLD,false),0,1.1,0);rail.rotation.x=Math.PI/2;
  for(let i=0;i<48;i++){const a=i/48*Math.PI*2;add(A,mesh(new THREE.CylinderGeometry(.05,.05,1.1,5),GOLD,false),Math.cos(a)*(R-.5),.55,Math.sin(a)*(R-.5))}}
 function instanced(A,geo,mat,list,cast=true){const im=new THREE.InstancedMesh(geo,mat,list.length);const m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),s=new THREE.Vector3(),p=new THREE.Vector3();
@@ -295,9 +296,8 @@ function cottage(A,x,z,ry,wall,roof,w=5,d=4.4){const g=new THREE.Group();g.posit
  const laneM=TM('#ffe9a8','#ffd76a',.6);NIGHT_MATS.push({m:laneM,d:.3,n:1.4});
  for(let x=-90;x<=90;x+=8)if(Math.abs(x)>9)flat(3,.25,laneM,x,0,.035);
  // a tower: glass with lit windows, gold crown; blocks movement
- function tower(x,z,w,d,h,col){const tx=winTex();tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.repeat.set(Math.max(1,w/7),Math.max(1,h/12));
-  const m=new THREE.MeshStandardMaterial({color:col,metalness:.5,roughness:.2,emissive:'#ffffff',emissiveMap:tx,emissiveIntensity:.3});WINM.push(m);
-  add(A,mesh(new THREE.BoxGeometry(w,h,d),m,true,false),x,h/2,z);add(A,mesh(new THREE.BoxGeometry(w+.6,.6,d+.6),GOLD,false),x,h,z);aBox(A,x-w/2,x+w/2,z-d/2,z+d/2,h)}
+ const TK=new Kit(A.g),FK=new Kit(A.g);
+ function tower(x,z,w,d,h,col){TK.put(UNIT.box,towerM,x,h/2,z,w,h,d,col,0,[Math.max(1,Math.round(w/7)),Math.max(1,h/12),gr(),Math.floor(gr()*16)/16]);TK.put(UNIT.box,GOLD,x,h,z,w+.6,.6,d+.6);greeble(TK,x,z,w,d,h,0,false,false);aBox(A,x-w/2,x+w/2,z-d/2,z+d/2,h)}
  // a shop front: box, glowing door, awning and a sign; returns the spot in front of the door
  function shop(k,x,z,w,d,h,col,aw,face){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=face;A.g.add(g);
   g.add(mesh(new THREE.BoxGeometry(w,h,d),SM(col),true,true).translateY(h/2));
@@ -306,6 +306,8 @@ function cottage(A,x,z,ry,wall,roof,w=5,d=4.4){const g=new THREE.Group();g.posit
   const a=mesh(new THREE.BoxGeometry(w*.9,.15,2),TM(aw),true);a.position.set(0,3.6,d/2+1);a.rotation.x=.18;g.add(a);
   const sg=labelSprite(t('loc.'+k),t('loc.'+k+'.sub'));sg.position.set(0,h+1.6,d/2);sg.scale.set(6,1.5,1);sg.userData.k=k;g.add(sg);SIGNS.push(sg);
   const c=Math.cos(face),sn=Math.sin(face),hw=Math.abs(c)*w/2+Math.abs(sn)*d/2,hd=Math.abs(sn)*w/2+Math.abs(c)*d/2;aBox(A,x-hw,x+hw,z-hd,z+hd,h);
+  facade(FK,x,z+c*d/2,w,h,1,Math.sign(c),{gap:w*.41,step:3});for(const s of[-1,1])facade(FK,x+s*w/2,z,d,h,0,s,{win:[3]});
+  for(let i=0;i<6;i++){const q=.6+gr()*.8;FK.put(UNIT.box,gbM,x+(gr()-.5)*w*.75,h+q*.35,z+(gr()-.5)*d*.6,q*1.5,q*.7,q,gp(PANEL))}
   return [x+sn*(d/2+2.2),z+c*(d/2+2.2)]}
  const sp={};
  // north side of the boulevard (doors face south, toward the road)
@@ -339,6 +341,7 @@ function cottage(A,x,z,ry,wall,roof,w=5,d=4.4){const g=new THREE.Group();g.posit
  const TC=['#c9b8ff','#9fb4ff','#ffc6ea','#bfe3ff','#d8ccff'];
  for(let i=0;i<22;i++){const a=i/22*Math.PI*2+.07,r=80+rnd()*10,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(z)<12||Math.abs(x)<12)continue;tower(x,z,8+rnd()*8,8+rnd()*8,24+rnd()*50,pick(TC))}
  for(const [x,z] of [[-82,-40],[82,40],[-40,-60],[40,60],[-88,30],[88,-30]])tower(x,z,9,9,30+rnd()*30,pick(TC));
+ for(const m of TK.flush(true))if(m.material!==towerM){LOOK.extra.push(m);m.visible=LOOK.tier!=='low'}FK.flush(true);
  // street lamps
  const lampM=TM('#fff4cf','#ffd98a',1.2);NIGHT_MATS.push({m:lampM,d:.4,n:1.8});
  for(let x=-84;x<=84;x+=14){if(Math.abs(x)<10)continue;for(const z of[-10,10]){add(A,mesh(new THREE.CylinderGeometry(.07,.09,4,6),GOLD,false),x,2,z);add(A,mesh(new THREE.SphereGeometry(.3,10,8),lampM,false),x,4.1,z);aCirc(A,x,z,.2,4)}}
@@ -352,6 +355,14 @@ function cottage(A,x,z,ry,wall,roof,w=5,d=4.4){const g=new THREE.Group();g.posit
  sp.p_bridge=[-95.5,0];
  A.spots=sp;A.arrive=[-92,0,Math.PI/2];
  A.citizens={n:10,area:()=>{const x=(Math.random()-.5)*150,z=(Math.random()<.5?-1:1)*(8.5+Math.random()*1.5);return Math.random()<.35?[34+(Math.random()-.5)*30,34+(Math.random()-.5)*20]:[x,z]},outfits:['city','summer','layered','boho','studio','street','casual']}}
+
+/* ---------- light in the air, and joining what stands still ---------- */
+const roomBeam=shaftMat('#ffe0b4',.06),skyBeam=shaftMat('#d6d8ff',.07);
+shaft(AREAS.academy.g,0,0,8.9,-2,4.9,4.1,skyBeam);
+for(const [k,w,h,z] of [['cafe',9.7,3.3,0],['academy',14.7,6,0]])for(const s of k==='cafe'?[-1,1]:[1])for(const o of[-1.3,1.3])shaft(AREAS[k].g,s*w,0,h,z+o,1.7,1.05,roomBeam,-s*3.6,.5);
+shaft(AREAS.home.g,0,0,2.7,-4.7,1.9,1.1,skyBeam,0,3);shaft(AREAS.atelier.g,0,0,4.4,-7.6,2.1,1.4,skyBeam,0,4);
+for(const [x,z] of [[-36,-24],[-46,-22],[-14,22],[14,-8],[-20,52],[8,48]])shaft(AREAS.verdant.g,x,0,8.5,z,2.2,1.4,beamM,3,2.2);
+for(const k of ['cafe','academy','atelier','home','verdant','azure','prism']){const A=AREAS[k];batch(A.g,[...(A.float||[]).map(f=>f.m),A.blades,A.ferry,A.prism,A.beam,A.win,A.foam])}
 
 /* ---------- distant views: other islands seen from where you are ---------- */
 function farIsland(top,x,z,s,extra){const g=new THREE.Group();g.position.set(x,-20,z);g.scale.setScalar(s);
