@@ -21,6 +21,7 @@ function foliage(map,o){const m=new THREE.MeshLambertMaterial(Object.assign({map
   float wk=${o.root?'uv.y*uv.y':'1.'}*${(o.sway||.1).toFixed(3)};
   transformed.x+=sin(uT*1.3+iw.x*.35+iw.z*.2+position.y*.6)*wk;transformed.z+=cos(uT*1.05+iw.z*.4+position.x*.7)*wk*.7;`);
   s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>',THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0','1.0'))
+   .replace('#include <lights_lambert_pars_fragment>',thinLeaf('#include <lights_lambert_pars_fragment>'))
    // plants dissolve when the camera pushes into them, so they never hide the player
    .replace('#include <alphatest_fragment>',`#include <alphatest_fragment>
    float nearK=smoothstep(${o.root?'2.6,5.2':'1.6,3.4'},length(vViewPosition));if(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>nearK)discard;`)};
@@ -163,7 +164,7 @@ function buildForest(){const A=AREAS.forest;if(A.lv)return A.lv;const {G,sd,mout
 const FOREST_AIR=[[90,'#8fae98','#ffe0ac',1.15],[30,'#6f9c94','#ffd9a6',1.05],[-25,'#5a7f8c','#e6d6c4',.95],[-60,'#46597c','#b9c4ee',.9],[-120,'#46597c','#b9c4ee',.9]];
 const vFwd=new THREE.Vector3(),wA=new THREE.Color(),wB=new THREE.Color();let wonK=0;
 function forestAir(z,won,dt){let i=0;while(i<FOREST_AIR.length-2&&z<FOREST_AIR[i+1][0])i++;const a=FOREST_AIR[i],b=FOREST_AIR[i+1],k=clamp((a[0]-z)/(a[0]-b[0]),0,1);wonK=lerp(wonK,won?1:0,clamp(dt*.6,0,1));
- wA.set(a[1]).lerp(wB.set(b[1]),k).lerp(wB.set('#d8b878'),wonK*.7);scene.fog.color.copy(wA);scene.fog.near=5;scene.fog.far=62;skyU.hor.value.copy(wA);skyU.top.value.copy(wA).lerp(wB.set('#dcebe0'),.35);skyU.bot.value.copy(wA);
+ wA.set(a[1]).lerp(wB.set(b[1]),k).lerp(wB.set('#d8b878'),wonK*.7);scene.fog.color.copy(wA);scene.fog.near=5;scene.fog.far=62;skyU.hor.value.copy(wA);skyU.top.value.copy(wA).lerp(wB.set('#dcebe0'),.35);skyU.bot.value.copy(wA);skyU.cA.value=0;skyU.sunD.value.set(34,46,40).normalize();HAZE.k.y=-1e4;
  sun.color.set(a[2]).lerp(wB.set(b[2]),k).lerp(wB.set('#ffd070'),wonK);sun.intensity=lerp(a[3],b[3],k)+wonK*.2;hemi.intensity=.72;sun.position.set(34,78,40);
  clouds.visible=clouds2.visible=stars.visible=moon.visible=false;auroraM.opacity=0;if(bloom)bloom.strength=.42;
  const lv=AREAS.forest.lv;if(!lv)return;lv.shaftM.uniforms.uK.value=lerp(1,.45,clamp((30-z)/90,0,1))+wonK;const q=qualNow==='low'?.35:qualNow==='medium'?.7:1;

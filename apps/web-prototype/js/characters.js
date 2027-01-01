@@ -61,8 +61,12 @@ function skinMat(L,fr,aeth){const c=new THREE.Color(L.skin),deep=c.r*.3+c.g*.6+c
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=roughness-vMake.x*(.08+.14*uLip.a);')
    .replace('#include <normal_fragment_maps>',`vec3 mapN=texture2D(normalMap,vUv*26.).xyz*2.-1.;mapN.xy*=normalScale*(1.-vMake.x*.6);normal=perturbNormal2Arb(-vViewPosition,normal,mapN,faceDirection);`)
    .replace('#include <lights_physical_pars_fragment>',THREE.ShaderChunk.lights_physical_pars_fragment.replace(DIRECT,`
-    float raw=dot(geometry.normal,directLight.direction);vec3 wr=vec3(.42,.2,.13);vec3 soft=clamp((raw+wr)/(1.+wr),0.,1.);
-    reflectedLight.directDiffuse+=soft*directLight.color*BRDF_Lambert(material.diffuseColor);`))
+    // under the skin red light travels furthest: it sees the smooth shape, blue sees every pore, green is in between
+    vec3 Ng=normalize(vNormal);float rs=dot(Ng,directLight.direction),rf=dot(geometry.normal,directLight.direction);vec3 raw=vec3(mix(rf,rs,.85),mix(rf,rs,.4),rf);
+    vec3 wr=vec3(.46,.2,.12);vec3 soft=clamp((raw+wr)/(1.+wr),0.,1.);
+    // and it shines through thin places (ears, nose, fingers) when the light is behind them
+    float thin=pow(clamp(dot(geometry.viewDir,-normalize(directLight.direction+Ng*.35)),0.,1.),3.)*(1.-.75*abs(dot(Ng,geometry.viewDir)));
+    reflectedLight.directDiffuse+=(soft+vec3(1.,.24,.1)*thin*.9)*directLight.color*BRDF_Lambert(material.diffuseColor);`))
    .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
     {float g=pow(1.-clamp(dot(geometry.normal,geometry.viewDir),0.,1.),3.);reflectedLight.indirectDiffuse+=irradiance*RECIPROCAL_PI*g*.22*(diffuseColor.rgb+vec3(.06,.02,.015));}`)};
  m.customProgramCacheKey=()=>'skin';return m}

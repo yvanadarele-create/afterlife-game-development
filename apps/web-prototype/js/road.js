@@ -181,12 +181,12 @@ function spawnFoe(type,x,z,awake){const e=makeFoe(type);e.ch.position.set(x,0,z)
 function dropFoe(e){e.ch.visible=false;e.bar.visible=false;if(e.ch.userData.blade)e.ch.userData.blade.visible=false;rd.pool.push(e)}
 function clearFoes(){rd.en.forEach(dropFoe);rd.en.length=0;rd.shots.forEach(s=>scene.remove(s.g));rd.shots.length=0;rd.fx.forEach(killFx);rd.fx.length=0;$('rBoss').classList.add('off')}
 const foePose=(e,P,t)=>{const r=e.ch.userData.rp||(e.ch.userData.rp={});r.P=P;r.t=t};
-function hitFoe(e,dmg,kx,kz,strong){if(e.st==='dead'||e.st==='rise'||e.st==='roar')return false;e.hp-=dmg;e.ch.userData.hu.f.value=1;e.shown=4;const p=e.ch.position,h=e.type==='keeper'?1.7:1.2;puff(p.x-kx*.3,h,p.z-kz*.3,strong?24:14,'#ffd27a',5,.45,.16,8,1.5);puff(p.x,h,p.z,8,e.col,3,.6,.2,2,1);RS.hit();rd.slow=Math.max(rd.slow,strong?.1:.055);rd.shake=Math.max(rd.shake,strong?.16:.07);
+function hitFoe(e,dmg,kx,kz,strong){if(e.st==='dead'||e.st==='rise'||e.st==='roar')return false;e.hitK=[kx,kz];e.hp-=dmg;e.ch.userData.hu.f.value=1;e.shown=4;const p=e.ch.position,h=e.type==='keeper'?1.7:1.2;puff(p.x-kx*.3,h,p.z-kz*.3,strong?24:14,'#ffd27a',5,.45,.16,8,1.5);puff(p.x,h,p.z,8,e.col,3,.6,.2,2,1);RS.hit();rd.slow=Math.max(rd.slow,strong?.1:.055);rd.shake=Math.max(rd.shake,strong?.16:.07);
  if(e.hp<=0){foeDown(e);return true}
  if(e.type==='keeper'){if(e.phase===1&&e.hp<e.max*.5){e.phase=2;roadRun().half=1;e.st='roar';e.t=0;e.token=false;RS.slam();rd.shake=.3;roadSay('road.k.stay');spawnFoe('shade',p.x-5,p.z+3,1);spawnFoe('shade',p.x+5,p.z+3,1)}return true}
  const k=strong?7:4;e.kx=kx*k;e.kz=kz*k;// a Hollow can be staggered twice in a row; then it stands its ground, so striking without watching is punished
  e.poise=T-(e.lastHit||-9)<1.6?(e.poise||0)+1:1;e.lastHit=T;const firm=e.st==='act'||(e.type==='shade'&&(e.poise>2||(e.st==='wind'&&e.t>e.wd*.45)));if(!firm||strong&&e.st!=='wind'){e.st='flinch';e.t=0;e.fl=strong?.6:.34;e.token=false}return true}
-function foeDown(e){e.st='dead';e.t=0;e.token=false;e.bar.visible=false;const p=e.ch.position;puff(p.x,1,p.z,40,e.col,3,1.3,.22,-1.2,1.2);rThud(80,.5,.6);gain('Physical',2);
+function foeDown(e){e.brk=0;e.st='dead';e.t=0;e.token=false;e.bar.visible=false;const p=e.ch.position;puff(p.x,1,p.z,40,e.col,3,1.3,.22,-1.2,1.2);rThud(80,.5,.6);gain('Physical',2);
  if(e.type==='keeper'){$('rBoss').classList.add('off');rd.slow=.5;rd.en.forEach(o=>{if(o!==e&&o.st!=='dead')foeDown(o)});rd.fx.forEach(killFx);rd.fx.length=0;puff(p.x,2,p.z,160,'#ffd27a',7,2.2,.3,-.6,2);roadAdvance()}
  roadKill(e)}
 function shoot(e){const p=e.ch.position,g=new THREE.Group();g.add(glowSprite('#a88aff',1.5,.9),glowSprite('#ffffff',.5,1));const a=Math.atan2(ppos.x-p.x,ppos.z-p.z);g.position.set(p.x+Math.sin(a)*.7,1.35,p.z+Math.cos(a)*.7);scene.add(g);rd.shots.push({g,vx:Math.sin(a)*8.5,vz:Math.cos(a)*8.5,t:0,own:e});rWhoosh(900,400,.4,.25,3)}
@@ -199,7 +199,9 @@ function foeMove(e,tx,tz,sp,dt){const p=e.ch.position,k=1-Math.exp(-dt*8);e.vx=l
 function tickFoes(dt){let tok=0,fight=0,boss=null;for(const e of rd.en){if(e.token)tok++}
  for(let i=rd.en.length-1;i>=0;i--){const e=rd.en[i],ch=e.ch,p=ch.position,R=RT[e.type],u=ch.userData;e.t+=dt;const dx=ppos.x-p.x,dz=ppos.z-p.z,d=Math.hypot(dx,dz)||1,ux=dx/d,uz=dz/d,to=Math.atan2(dx,dz);
   u.hu.f.value=Math.max(0,u.hu.f.value-dt*6);
-  if(e.st==='dead'){e.vx=e.vz=0;foePose(e,'STUN',0);u.hu.d.value=clamp((e.t-.25)/(e.type==='keeper'?2.6:1.1),0,1);u.rp.lie=0;roadAnim(ch,0,dt);if(u.blade)u.blade.visible=e.t<.4;if(u.hu.d.value>=1){dropFoe(e);rd.en.splice(i,1)}continue}
+  if(e.st==='dead'){e.vx=e.vz=0;foePose(e,'STUN',0);const big=e.type==='keeper';u.hu.d.value=clamp((e.t-.25)/(big?1.1:.45),0,1);
+   // the body breaks into shards of dark glass, thrown the way the last blow went
+   if(!e.brk&&e.t>.25){e.brk=1;const p=ch.position,q=e.hitK||[0,0];shatter(p.x,p.y+(big?1.5:.82),p.z,big?2.9:1.55,e.col,q[0]*1.6,q[1]*1.6,big?3.2:2.3);rWhoosh(3800,900,.35,.3,3)}u.rp.lie=0;roadAnim(ch,0,dt);if(u.blade)u.blade.visible=e.t<.4;if(u.hu.d.value>=1){dropFoe(e);rd.en.splice(i,1)}continue}
   let face_=null;const free=!rd.dead;if(e.st!=='idle')fight=1;
   if(e.st==='rise'){u.hu.d.value=Math.max(0,.75-e.t*1.1);foePose(e,null,0);if(e.t>.75){e.st='chase';e.t=0}face_=to}
   else if(e.st==='idle'){foePose(e,null,0);foeMove(e,0,0,0,dt);if(free&&d<R.see){e.st=e.type==='keeper'?'roar':'chase';e.t=0;RS.wind()}}
