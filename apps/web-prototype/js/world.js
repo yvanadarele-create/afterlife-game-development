@@ -52,13 +52,19 @@ const OUTFITS={
  layered:{shop:'prism',p:95,top:'#f2efe9',acc:'#8a6a4a',bot:'#2a2a35',legs:'pants',shoe:'#3a2418',jacket:1,long:1},
  boho:{shop:'prism',p:120,top:'#fff1e0',acc:'#c9844a',bot:'#7a3a4a',legs:'skirt',shoe:'#5a3a22'},
  studio:{shop:'prism',p:180,top:'#1b1b22',acc:'#ff70b0',bot:'#1b1b22',legs:'pants',shoe:'#ffffff',glow:1},
+ // paid outfits (js/shop.js): no Aur price, owned through the shop or premium
+ hero:{paid:1,top:'#4a2f8a',acc:'#c2183c',bot:'#1c1538',legs:'pants',shoe:'#d9a53a',long:1},
+ canaan:{paid:1,top:'#e9c05a',acc:'#ffe6a0',bot:'#f6ecd2',legs:'skirt',shoe:'#d9a53a',long:1,glow:1},
+ nebula:{paid:1,top:'#141028',acc:'#39e6ff',bot:'#2a1660',legs:'pants',shoe:'#39e6ff',jacket:1,glow:1},
+ noir:{paid:1,top:'#121216',acc:'#e8c46a',bot:'#121216',legs:'skirt',shoe:'#c99a3a',long:1},
  barista:{top:'#f4efe6',acc:'#b8651b',bot:'#2a2a35',legs:'pants',shoe:'#222',npc:1},
  scholar:{top:'#23234a',acc:'#e8c46a',bot:'#1a1a30',legs:'pants',shoe:'#111',jacket:1,long:1,npc:1},
  kitchen:{top:'#ffd08a',acc:'#3aa86b',bot:'#3a5a40',legs:'skirt',shoe:'#5a3a22',npc:1},
  merchant:{top:'#6a1f3a',acc:'#e8c46a',bot:'#2a1a20',legs:'pants',shoe:'#2a1a10',long:1,npc:1}
 };
 const outName=k=>t('outfit.'+k+'.n'),outCat=k=>t('outfit.'+k+'.cat');
-/* Garment sets per outfit for the skinned characters (chars/*.glb). Colours: top, bottom, outer, shoes, dress. */
+/* Garment sets per outfit for the skinned characters (chars/*.glb). Colours: top, bottom, outer, shoes, dress.
+   cape: colour of a cape; metal: how metallic the dress, jacket and shoes are (cloth of gold). */
 const GAR={
  street:{F:['top_crop','outer_jacket','bottom_pants','shoes_sneakers'],M:['top_tee','outer_jacket','bottom_pants','shoes_sneakers'],c:['#262a46','#191a28','#5a46c8','#f1f1f5']},
  casual:{F:['top_tee','bottom_shorts','shoes_sneakers'],M:['top_tee','bottom_shorts','shoes_sneakers'],c:['#f2efe9','#3d5a80','#e4a84e','#f4efe6']},
@@ -75,6 +81,10 @@ const GAR={
  layered:{F:['top_long','outer_vest','bottom_pants','shoes_boots'],M:['top_long','outer_vest','bottom_pants','shoes_boots'],c:['#f2efe9','#2a2a35','#8a6a4a','#3a2418']},
  boho:{F:['top_tank','outer_vest','bottom_skirt','shoes_boots'],M:['top_tank','outer_vest','bottom_pants','shoes_boots'],c:['#fff1e0','#7a3a4a','#c9844a','#5a3a22']},
  studio:{F:['top_tank','outer_jacket','bottom_capri','shoes_sneakers'],M:['top_tank','outer_jacket','bottom_pants','shoes_sneakers'],c:['#1b1b22','#1b1b22','#ff70b0','#ffffff']},
+ hero:{F:['top_long','bottom_slacks','shoes_boots'],M:['top_long','bottom_slacks','shoes_boots'],c:['#4a2f8a','#1c1538','#e0ab3c','#d9a53a'],metal:.4,cape:'#c2183c'},
+ canaan:{F:['dress_ruffle','shoes_boots'],M:['outer_blazer','bottom_slacks','shoes_boots'],c:['#fff6dc','#f6ecd2','#e0ab3c','#d9a53a','#eebb4a'],metal:.6,cape:'#fff4d8'},
+ nebula:{F:['top_crop','outer_jacket','bottom_pants','shoes_sneakers'],M:['top_tank','outer_jacket','bottom_pants','shoes_sneakers'],c:['#39e6ff','#1a1238','#7a2cff','#39e6ff'],metal:.35},
+ noir:{F:['dress_mini','shoes_boots'],M:['outer_blazer','bottom_slacks','shoes_boots'],c:['#e8c46a','#101014','#17171d','#d9a53a','#17171d'],metal:.3},
  barista:{F:['top_tee','bottom_pants','shoes_sneakers'],M:['top_tee','bottom_pants','shoes_sneakers'],c:['#f4efe6','#2a2a35','#b8651b','#222222']},
  scholar:{F:['outer_blazer','bottom_skirt','shoes_boots'],M:['outer_blazer','bottom_slacks','shoes_boots'],c:['#ece8f6','#1a1a30','#23234a','#111111']},
  kitchen:{F:['top_tee','bottom_skirt','shoes_sneakers'],M:['top_tee','bottom_pants','shoes_sneakers'],c:['#ffd08a','#3a5a40','#3aa86b','#5a3a22']},

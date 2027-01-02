@@ -146,6 +146,20 @@ function wornBy(fr,L){// mesh names of an outfit, with the shirt that belongs un
  const gl=(GAR[L.outfit]||GAR.street)[fr].slice();
  for(const o of ['jacket','blazer'])if(gl.includes('outer_'+o)){for(let i=gl.length;i--;)if(gl[i].startsWith('top_'))gl.splice(i,1);gl.push('inner_'+o);if(o==='blazer')gl.push('tie_blazer')}
  if(gl.includes('shoes_boots'))gl.push('sock_boots');else if(!gl.some(g=>/^bottom_(pants|slacks|capri)/.test(g)))gl.push('sock_sneakers');return gl}
+/* A cape hangs from both shoulders on the upper spine. It uses the same loose-cloth movement as hair and skirts,
+   only more of it toward the hem, so it streams out behind a runner. */
+const CAPE={};
+function capeGeo(fr){if(CAPE[fr])return CAPE[fr];const nx=18,ny=16,P=[],U=[],W=[],I=[],w0=fr==='M'?.215:.175,d=fr==='M'?.135:.115;
+ for(let j=0;j<=ny;j++){const v=j/ny,drop=v*(fr==='M'?1.12:1.05),half=w0+.17*Math.pow(v,.8);for(let i=0;i<=nx;i++){const u=i/nx*2-1,fold=Math.cos(u*15.7)*.02*Math.min(1,v*2.2);
+   // over the shoulders at the top, flat across the back further down
+   const wrap=Math.pow(Math.abs(u),3)*(.15*(1-v)*(1-v));P.push(u*half,-drop+.035*(1-v)*(1-u*u),-d-.05*Math.sin(Math.min(1,v*3)*1.57)-.13*v*v+wrap+fold);U.push(i/nx,1-v);W.push(Math.pow(v,1.5)*2.6)}}
+ for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i,b=a+nx+1;I.push(a,a+1,b,b,a+1,b+1)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setAttribute('_sway',new THREE.Float32BufferAttribute(W,1));g.setIndex(I);g.computeVertexNormals();g.userData.shared=true;return CAPE[fr]=g}
+function wearCape(model,color,sway,fr){const bone=model.getObjectByName('spine01'),L=model.getObjectByName('upperarm01L'),R=model.getObjectByName('upperarm01R');if(!bone||!L||!R)return;
+ const k=model.scale.x,a=model.worldToLocal(L.getWorldPosition(new THREE.Vector3())),b=model.worldToLocal(R.getWorldPosition(new THREE.Vector3())),y=(a.y+b.y)/2+.045,z=(a.z+b.z)/2;
+ const put=(o,x,h,q)=>{o.position.set(x,h,q);model.add(o);o.updateMatrixWorld(true);bone.attach(o)};
+ const c=new THREE.Mesh(capeGeo(fr),clothMat('Elegant',color,sway));c.castShadow=true;c.frustumCulled=false;put(c,0,y,z);
+ for(const s of [-1,1]){const g=new THREE.Mesh(CAPE.clasp||(CAPE.clasp=new THREE.SphereGeometry(.021,14,10)),GOLD);CAPE.clasp.userData.shared=true;g.scale.z=.5;put(g,s*(fr==='M'?.115:.092),y-.035,z+(fr==='M'?.112:.085))}}
 function makeChar(L){if(!CHAR.ready)return makeCharLegacy(L);
  const fr=frameOf(L)==='Masculine'?'M':'F',tpl=CHAR.tpl[fr],info=CHAR.info[fr];
  const root=new THREE.Group(),model=THREE.SkeletonUtils.clone(tpl.scene);root.add(model);model.scale.setScalar(HEIGHT_K[L.height]||1);
@@ -164,8 +178,8 @@ function makeChar(L){if(!CHAR.ready)return makeCharLegacy(L);
   else if(mn==='Eye')m=eyeMat(L);
   else if(mn==='Brows'||mn==='Lashes'){m=std({map:charTex(mn.toLowerCase()+'_'+fr.toLowerCase()),roughness:.9,side:THREE.DoubleSide,blending:THREE.CustomBlending,depthWrite:false,alphaTest:.05});o.renderOrder=1;/* not "transparent": three.js would draw it twice and rebuild it every frame */m.color.set(mn==='Lashes'?'#120c10':L.hairColor);if(mn==='Brows')m.color.multiplyScalar(.42)}
   else if(key.startsWith('hair_'))m=hairMat(mn,L.hairColor,sway,!!at._sway,!!at._ao);
-  else{const c=/^(top|inner)_/.test(key)?gc[0]:key.startsWith('bottom_')?gc[1]:/^(outer|tie)_/.test(key)?gc[2]:key==='sock_sneakers'?'#f4f2f6':/^(shoes|sock)_/.test(key)?gc[3]:gc[4]||gc[0];
-   m=clothMat(mn,c,at._sway?sway:null);if(key.startsWith('tie_'))m.color.multiplyScalar(.45);if(glow&&/^(dress|outer)_/.test(key)){m.emissive=new THREE.Color(gc[2]);m.emissiveIntensity=.035}}
+  else{const c=/^(top|inner)_/.test(key)?gc[0]:key.startsWith('bottom_')?gc[1]:/^(outer|tie)_/.test(key)?gc[2]:key==='sock_sneakers'?'#f4f2f6':gl.includes('bottom_slacks')&&(mn==='Shaft'||key==='sock_boots')?gc[1]:/* a boot top that peeks out at the ankle looks like the trousers *//^(shoes|sock)_/.test(key)?gc[3]:gc[4]||gc[0];
+   m=clothMat(mn,c,at._sway?sway:null);if(key.startsWith('tie_'))m.color.multiplyScalar(.45);if(gar.metal&&/^(dress|outer|shoes)_/.test(key)){m.metalness=LOOK.tier==='low'?.12:gar.metal;m.roughness=.42}if(glow&&/^(dress|outer)_/.test(key)){m.emissive=new THREE.Color(gc[2]);m.emissiveIntensity=.035}}
   const back=mn==='Eye'?3:mn==='Skin'?2:key.startsWith('bottom_')?1:0;if(back){m.polygonOffset=true;m.polygonOffsetFactor=back*2;m.polygonOffsetUnits=back*60}/* skin (and the eyes in it) stays under cloth, waistbands under tops */
   m.name=mn;o.material=m;o.castShadow=!/^(Eye_|Brows|Lashes|inner_|tie_|sock_sneakers)/.test(key);o.receiveShadow=false;mats[mn]=m;(parts[key]=parts[key]||[]).push(o);
   o.geometry=bakeShape(o.geometry,o.morphTargetDictionary,keys,fr+o.geometry.id,mn==='Locks',mn==='Skin');const g=o.geometry;o.morphTargetDictionary=g.userData.dict;o.morphTargetInfluences=Object.keys(g.userData.dict).map(k=>keys[k]||0);
@@ -180,6 +194,7 @@ function makeChar(L){if(!CHAR.ready)return makeCharLegacy(L);
  if(L.acc==='Gold earrings'){[-1,1].forEach(s=>{const e=new THREE.Mesh(new THREE.TorusGeometry(.011,.0022,8,24),GOLD);e.rotation.y=Math.PI/2-.3*s;atH(e,s*(info.half-.002),E.y-.062,E.z-.085)})}
  if(L.acc==='Halo circlet'){const h=new THREE.Mesh(new THREE.TorusGeometry(.11,.0045,8,48),TM('#fff2b0','#ffd76a',1.4));h.rotation.x=Math.PI/2-.25;atH(h,0,info.top+.06,E.z-.07)}
  if(aeth){const mk=TM('#9fe6ff','#9fe6ff',1.4);[[0,.052],[-.016,.044],[.016,.044]].forEach(p=>{const d=new THREE.Mesh(new THREE.SphereGeometry(.0026,8,6),mk);atH(d,p[0],E.y+p[1],E.z+.004)})}
+ if(gar.cape)wearCape(model,gar.cape,sway,fr);
  const blob=blobShadow();blob.visible=false;root.add(blob);
  root.userData={all,far:null,meshes,mats,parts,keys,skinned:true,talk:false,blob,sway:sway.value,look:null,guard:false};
  setupMotion(root,model,fr,L);return root}
