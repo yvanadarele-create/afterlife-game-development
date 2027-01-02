@@ -4,7 +4,7 @@ Status: **working, tested and live.** Tested locally in a browser (EN and FR) an
 
 ## What it is
 
-A small serverless backend that lives next to the game in `apps/web-prototype/api/`. Vercel runs each file as a Function. There is no database server, no accounts, no email and no payments.
+A small serverless backend that lives next to the game in `apps/web-prototype/api/`. Vercel runs each file as a Function. There is no database server, no accounts and no email. Payments run through Paystack, see `docs/13-shop.md`.
 
 | Endpoint | Method | What it does |
 |---|---|---|
@@ -68,5 +68,5 @@ The plain static preview (or the claude.ai artifact) has no API. There the game 
 ## Not done (on purpose)
 
 - No accounts, password resets or social login: they need email or a provider, and consent handling for under-18s.
-- No payments, store or premium currency (see `docs/05-future-integrations.md`).
+- No premium currency. The shop (premium and paid outfits) is described in `docs/13-shop.md`.
 - No moderation dashboard for feedback; for now it is read in the Vercel Storage browser.

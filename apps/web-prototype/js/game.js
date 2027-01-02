@@ -180,7 +180,9 @@ function atelier(){
  const ch=Object.entries(OUTFITS).filter(([k,o])=>!o.npc&&o.shop!=='prism'&&o.p>0).map(([k,o])=>{const own=S.owned.includes(k),wear=S.look.outfit===k;
   return own?{t:t(wear?'atelier.wearing':'atelier.wear',{o:outName(k),cat:outCat(k)}),ok:!wear,f:()=>{wearOutfit(k);atelier()}}:{t:t('atelier.buy',{o:outName(k),cat:outCat(k),p:o.p}),ok:S.money>=o.p,why:t('why.noMoney'),f:()=>{money(-o.p);S.owned.push(k);wearOutfit(k);memo('memo.bought',{o:k});gain('Creativity',4);checkAmbition();atelier()}}});
  if(S.flags.apprentice){const pay=40+lvl(S.skills.Creativity)*12;ch.unshift({t:t('atelier.commission',{p:pay}),ok:needE(20),why:t('why.tired'),gold:1,f:()=>{pass(180,{energy:20});money(pay);gain('Creativity',14);gain('Business',8);rel('nova',2);say(t('atelier.commissionT'),t('atelier.r.commission',{p:pay}),atelier)}})}
+ ch.push(shopChoice());
  panel({title:t('loc.atelier'),role:t('atelier.role'),text:t('atelier.text'),ch})}
+const shopChoice=()=>({t:t('shop.open'),sub:t('shop.openSub'),f:()=>{closePanel();shopModal()}});
 function wearOutfit(k){S.look.outfit=k;rebuildPlayer();save()}
 function home(){
  const ch=[];
@@ -194,7 +196,7 @@ function home(){
  ch.push({t:t('home.eat',{p:foodPrice()}),ok:S.money>=foodPrice(),why:t('why.noMoney'),f:()=>{eat(foodPrice(),35,t('loc.home'));home()}});
  const role=S.flags.rented?(S.debt?t('home.role.owes',{d:S.debt}):S.freeNights>0?tn('home.role.free',S.freeNights):t('home.role.room')):t('home.role.none');
  panel({title:t('loc.home'),role,text:t(S.flags.rented?'home.text.room':'home.text'),ch})}
-function wardrobe(){panel({title:t('wardrobe.title'),role:t('wardrobe.role'),text:t('wardrobe.text'),ch:S.owned.filter(k=>OUTFITS[k]).map(k=>({t:t(S.look.outfit===k?'wardrobe.wearing':'wardrobe.wear',{o:outName(k)}),ok:S.look.outfit!==k,f:()=>{wearOutfit(k);wardrobe()}})).concat([{t:t('ui.back'),f:()=>AREA.id==='prism'?lofts():home()}])})}
+function wardrobe(){panel({title:t('wardrobe.title'),role:t('wardrobe.role'),text:t('wardrobe.text'),ch:ownedNow().filter(k=>OUTFITS[k]).map(k=>({t:t(S.look.outfit===k?'wardrobe.wearing':'wardrobe.wear',{o:outName(k)}),ok:S.look.outfit!==k,f:()=>{wearOutfit(k);wardrobe()}})).concat([{t:t('shop.open'),gold:1,f:()=>{closePanel();shopModal()}},{t:t('ui.back'),f:()=>AREA.id==='prism'?lofts():home()}])})}
 function sleep(){const msg=[];
  if(S.freeNights>0){S.freeNights--;msg.push(tn('sleep.free',S.freeNights))}
  else{const rent=20;const pay=Math.min(S.money,rent+S.debt);money(-pay);const owed=rent+S.debt-pay;
@@ -240,7 +242,7 @@ function kitchen(){const p=foodPrice();panel({title:t('spot.kitchen'),role:t('lo
 /* ---- the Prism Quarter ---- */
 function boutique(){const ch=Object.entries(OUTFITS).filter(([k,o])=>o.shop==='prism').map(([k,o])=>{const own=S.owned.includes(k),wear=S.look.outfit===k;
   return own?{t:t(wear?'atelier.wearing':'atelier.wear',{o:outName(k),cat:outCat(k)}),ok:!wear,f:()=>{wearOutfit(k);boutique()}}:{t:t('atelier.buy',{o:outName(k),cat:outCat(k),p:o.p}),ok:S.money>=o.p,why:t('why.noMoney'),f:()=>{money(-o.p);S.owned.push(k);wearOutfit(k);memo('memo.bought',{o:k});checkAmbition();boutique()}}});
- ch.push({t:t('boutique.colours'),sub:t('boutique.colours.d'),gold:1,f:colours});
+ ch.push(shopChoice());ch.push({t:t('boutique.colours'),sub:t('boutique.colours.d'),gold:1,f:colours});
  panel({title:t('loc.boutique'),role:t('loc.prism'),text:t('boutique.text'),ch})}
 function colours(){panel({title:t('boutique.colours'),role:t('loc.boutique'),text:t('boutique.colours.t',{o:outName(S.look.outfit)}),
  ch:CWAYS.map((c,i)=>({t:t(((S.look.cw|0)===i)?'cw.wearing':'cw.wear',{c:t('cw.'+i)}),ok:(S.look.cw|0)!==i,f:()=>{S.look.cw=i;rebuildPlayer();save();colours()}})).concat([{t:t('ui.back'),f:boutique}])})}
@@ -728,7 +730,7 @@ function drawJournal(){if(jtab==='missions')tutEvent('quests');if(jtab==='charac
   h+=`<h4>${esc(t('inv.money'))}</h4><div class="mem">${esc(t('hud.money',{m:S.money}))}${S.debt?' · '+esc(t('inv.debt',{d:S.debt})):''}</div>`;
   const items=[];if(S.flags.rented)items.push('key');if(S.job.hired)items.push('apron');if(S.edu.enrolled)items.push(S.edu.passed?'cert':'seal');if(S.flags.ledger)items.push('ledger');if(S.flags.apprentice)items.push('needle');
   h+=`<h4>${esc(t('inv.items'))}</h4>`+(items.length?`<div class="grid2">${items.map(k=>`<div class="item"><b>${esc(t('item.'+k))}</b>${esc(t('item.'+k+'.d'))}</div>`).join('')}</div>`:`<div class="mem">${esc(t('inv.empty'))}</div>`);
-  h+=`<h4>${esc(t('inv.outfits'))}</h4><div class="mem">${esc(t('inv.cosmetic'))}</div><div class="grid2">${S.owned.map(k=>`<div class="item"><b>${esc(outName(k))}</b>${esc(outCat(k))}<br><button class="btn${S.look.outfit===k?' gold':''}" data-wear="${k}" ${S.look.outfit===k?'disabled':''}>${esc(t(S.look.outfit===k?'inv.wearing':'inv.wear'))}</button></div>`).join('')}</div>`;
+  h+=`<h4>${esc(t('inv.outfits'))}</h4><div class="mem">${esc(t('inv.cosmetic'))}</div><div class="grid2">${ownedNow().filter(k=>OUTFITS[k]).map(k=>`<div class="item"><b>${esc(outName(k))}</b>${esc(outCat(k))}<br><button class="btn${S.look.outfit===k?' gold':''}" data-wear="${k}" ${S.look.outfit===k?'disabled':''}>${esc(t(S.look.outfit===k?'inv.wearing':'inv.wear'))}</button></div>`).join('')}</div>`;
   h+=`<div class="mem" style="margin-top:8px">${esc(t('inv.shop'))}</div>`}
  if(jtab==='skills'){h+=`<h4>${esc(t('j.skillsT'))}</h4>`+SK.map(k=>{const l=lvl(S.skills[k]),a=12*l*l,b=12*(l+1)*(l+1);return`<div class="sk"><span>${esc(skillName(k))}</span><div class="bar"><i style="width:${(S.skills[k]-a)/(b-a)*100}%;background:${SKC[k]}"></i></div><span>${esc(t('j.lv',{n:l}))}</span></div>`}).join('');
   h+=`<h4>${esc(t('j.grow'))}</h4><div class="mem">${esc(t('j.growText'))}</div>`;
@@ -813,7 +815,7 @@ function cBuild(){if(cChar){cscene.remove(cChar);disposeTree(cChar)}cChar=makeCh
 function cFields(){const sw=(k,arr)=>`<div class="opts" role="radiogroup" aria-label="${esc(t('cr.'+k))}">${arr.map((c,i)=>`<button class="sw${CL[k]===c?' on':''}" style="background:${c}" data-k="${k}" data-v="${c}" role="radio" aria-checked="${CL[k]===c}" aria-label="${esc(t('cr.swatch',{n:i+1}))}"></button>`).join('')}</div>`;
  const op=(k,arr)=>`<div class="opts" role="radiogroup" aria-label="${esc(t('cr.'+k))}">${arr.map(c=>`<button class="opt${CL[k]===c?' on':''}" data-k="${k}" data-v="${esc(c)}" role="radio" aria-checked="${CL[k]===c}">${esc(opt(k,c))}</button>`).join('')}</div>`;
  const F=(k,b)=>`<div class="field"><span class="lbl">${esc(t('cr.'+k))}</span>${b}</div>`;
- const outs=editing?S.owned:FREE_OUTFITS();
+ const outs=editing?ownedNow():FREE_OUTFITS();
  $('cfields').innerHTML=(editing?'':`<div class="field"><label for="cName">${esc(t('cr.name'))}</label><input type="text" id="cName" maxlength="18" placeholder="${esc(t('cr.namePh'))}" value="${esc(CL.name)}"></div>`)+
   (editing?'':F('species',op('species',['Human','Aetherian'])+`<div style="font-size:13px;opacity:.7;margin-top:6px">${esc(t('cr.originNote'))}</div>`))+
   F('frame',op('frame',FRAMES))+F('body',op('body',frameOf(CL)==='Masculine'?BODIES_M:BODIES_F))+F('height',op('height',HEIGHTS))+F('face',op('face',FACES))+F('features',op('features',FEATURES))+F('skin',sw('skin',CL.species==='Aetherian'?['#e4dcff','#d0c4ff','#bfe0ff','#ffd8f0','#c9a8ff','#8e7ad8']:SKINS))+F('eyes',sw('eyes',EYES))+
@@ -831,7 +833,7 @@ $('cgo').onclick=()=>{audioInit();if(editing){const nm=S.name;S.look=Object.assi
  const name=(CL.name||'').trim()||t('cr.defaultName');const look=Object.assign({},CL);delete look.name;S=fresh(look,name);save();$('creator').classList.add('hide');startWorld();intro()};
 
 /* ================= FLOW ================= */
-function startWorld(){setArea(S.area||'crown');$('mmLbl').textContent=t('loc.'+AREA.id);rebuildPlayer();ppos.set(S.pos[0],0,S.pos[1]);vel.set(0,0,0);onGround=true;player.position.copy(ppos);refreshLabels();placeNPCs();
+function startWorld(){shopSync();setArea(S.area||'crown');$('mmLbl').textContent=t('loc.'+AREA.id);rebuildPlayer();ppos.set(S.pos[0],0,S.pos[1]);vel.set(0,0,0);onGround=true;player.position.copy(ppos);refreshLabels();placeNPCs();
  if(AREA.id==='crown'&&S.pos[0]===0&&S.pos[1]===22){yaw=face=Math.PI}pitch=.32;yawS=yaw;pitchS=pitch;camD=SET.camDist;updateCamera(0,true);trkKey='';updateHUD()}
 function toTitle(){mode='title';setArea('crown');$('hud').classList.add('hide');$('title').classList.remove('hide');closePanel();if(journalOpen)toggleJournal();refreshTitle()}
 // introduction: five short cards that explain where you are, who you are and what you can do

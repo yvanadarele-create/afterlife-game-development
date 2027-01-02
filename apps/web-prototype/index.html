@@ -219,6 +219,12 @@ body.touch #prompt{bottom:180px}
 .amb .btn{text-align:left;display:block}
 .amb .btn small{display:block;font-size:13px;opacity:.8;font-weight:400}
 .later{font-size:12px;padding:1px 8px;border-radius:10px;border:1px solid rgba(255,255,255,.25);opacity:.75;margin-left:6px;white-space:nowrap}
+/* shop */
+.shopi{display:flex;flex-direction:column;gap:4px}.shopi img{width:100%;aspect-ratio:320/460;object-fit:contain;border-radius:10px;background:radial-gradient(circle at 50% 40%,#5a4aa0,#1d1440)}.shopi .btn{margin-top:4px}
+.sp b{display:inline;color:var(--gold);font-family:Unbounded;font-size:15px}.sp small{opacity:.75}#mbox .shopi span{opacity:.85}#mbox .grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.shin{width:100%;font:16px Outfit,sans-serif;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.3);color:var(--ink);-webkit-user-select:text;user-select:text}
+.shkey{font:600 15px/1.4 ui-monospace,monospace;user-select:text;-webkit-user-select:text;word-break:break-word}
+#hName.prem{color:var(--gold)}#hName.prem:before{content:"♛ "}
 /* cinematic */
 #cine{position:fixed;inset:0;z-index:25;display:flex;align-items:center;justify-content:center;cursor:pointer}
 #cine:before,#cine:after{content:"";position:absolute;left:0;right:0;height:11vh;background:#000}
@@ -273,6 +279,7 @@ body.touch #prompt{bottom:180px}
   <div class="menu" id="tmenu">
     <button class="btn gold" id="bCont" data-i18n="title.continue">Continue</button>
     <button class="btn gold" id="bNew" data-i18n="title.new">New Game</button>
+    <button class="btn" id="bShop" data-i18n="shop.title">Shop</button>
     <button class="btn" id="bSet" data-i18n="title.settings">Settings</button>
     <button class="btn" id="bCloud" data-i18n="title.cloud">Cloud save</button>
     <button class="btn" id="bLang"><span data-i18n="title.language">Language</span> · <span id="bLangCur"></span></button>
@@ -336,6 +343,7 @@ body.touch #prompt{bottom:180px}
   <button class="btn" id="pSet" data-i18n="pause.settings">Settings</button>
   <button class="btn" id="pCtl" data-i18n="pause.controls">Controls</button>
   <button class="btn" id="pSave" data-i18n="pause.save">Save game</button>
+  <button class="btn" id="pShop" data-i18n="shop.title">Shop</button>
   <button class="btn" id="pCloud" data-i18n="pause.cloud">Cloud save</button>
   <button class="btn" id="pFb" data-i18n="pause.feedback">Send feedback</button>
   <button class="btn" id="pQuit" data-i18n="pause.quit">Save and quit to title</button>
@@ -367,6 +375,7 @@ body.touch #prompt{bottom:180px}
 <script src="js/game.js"></script>
 <script src="js/road.js"></script>
 <script src="js/cloud.js"></script>
+<script src="js/shop.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
